@@ -329,6 +329,55 @@ namespace Datos
             return turnos;
         }
 
+        // El identificador del cliente lo obtiene la página de su sesión, nunca de la URL.
+        public List<Turno> ListarPorCliente(int clienteId)
+        {
+            var turnos = new List<Turno>();
+            if (clienteId <= 0)
+                return turnos;
+
+            const string sql = @"
+                SELECT t.Id, t.FechaHora, t.Estado, b.Id AS BarberoId,
+                       b.Nombre AS BarberoNombre, b.Apellido AS BarberoApellido, b.FotoUrl AS BarberoFoto,
+                       s.Id AS ServicioId, s.Nombre AS ServicioNombre, s.DuracionMinutos, s.Activo
+                FROM dbo.Turnos t
+                INNER JOIN dbo.Barberos b ON b.Id = t.BarberoId
+                INNER JOIN dbo.Servicios s ON s.Id = t.ServicioId
+                WHERE t.ClienteId = @ClienteId
+                ORDER BY t.FechaHora DESC, t.Id DESC;";
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@ClienteId", SqlDbType.Int).Value = clienteId;
+                conexion.Open();
+                using (var lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                        turnos.Add(LeerTurnoDelCliente(lector, clienteId));
+                }
+            }
+            return turnos;
+        }
+
+        private Turno LeerTurnoDelCliente(SqlDataReader lector, int clienteId)
+        {
+            return new Turno
+            {
+                Id = (int)lector["Id"], FechaHora = (DateTime)lector["FechaHora"],
+                Estado = (EstadoTurno)Enum.Parse(typeof(EstadoTurno), (string)lector["Estado"]),
+                Cliente = new Cliente { Id = clienteId },
+                Barbero = new Barbero {
+                    Id = (int)lector["BarberoId"], Nombre = (string)lector["BarberoNombre"],
+                    Apellido = (string)lector["BarberoApellido"],
+                    FotoUrl = lector["BarberoFoto"] as string ?? string.Empty
+                },
+                Servicio = new Servicio {
+                    Id = (int)lector["ServicioId"], Nombre = (string)lector["ServicioNombre"],
+                    DuracionMinutos = (int)lector["DuracionMinutos"], Activo = (bool)lector["Activo"]
+                }
+            };
+        }
+
         public bool CancelarTurno(int turnoId)
         {
             string cadena = ConfigurationManager

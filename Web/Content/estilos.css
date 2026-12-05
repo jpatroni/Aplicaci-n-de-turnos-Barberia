@@ -31,9 +31,20 @@ img {
 }
 
 .navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
     font-family: Georgia, "Times New Roman", serif;
     font-weight: bold;
     letter-spacing: 2px;
+}
+
+.marca-logo {
+    display: block;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    object-fit: contain;
 }
 
 .navbar .nav-link {

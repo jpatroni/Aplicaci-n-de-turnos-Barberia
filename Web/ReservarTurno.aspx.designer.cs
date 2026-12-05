@@ -13,6 +13,12 @@ namespace Aplicación_de_turnos_Barberia
 
     public partial class ReservarTurno
     {
+        protected global::System.Web.UI.WebControls.Panel pnlClienteRecepcion;
+        protected global::System.Web.UI.WebControls.TextBox txtBuscarClienteReserva;
+        protected global::System.Web.UI.WebControls.Button btnSeleccionarClienteReserva;
+        protected global::System.Web.UI.WebControls.HiddenField hfClienteReservaId;
+        protected global::System.Web.UI.WebControls.Label lblResultadoClientes;
+        protected global::System.Web.UI.WebControls.HyperLink lnkVolver;
 
         /// <summary>
         /// Control lblServicio.

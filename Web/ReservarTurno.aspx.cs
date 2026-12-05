@@ -6,17 +6,26 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Web.UI.WebControls;
+using System.Web;
+using System.Web.Services;
+using System.Web.Script.Services;
 
 namespace Aplicación_de_turnos_Barberia
 {
     public partial class ReservarTurno : System.Web.UI.Page
     {
-        // Verifica el cliente en cada solicitud, también al enviar un formulario.
+        private bool EsReservaDeRecepcion()
+        {
+            return Session["PerfilUsuario"] is PerfilUsuario perfil
+                && (perfil == PerfilUsuario.Recepcionista || perfil == PerfilUsuario.Administrador);
+        }
+
+        // Verifica el perfil en cada solicitud, también al enviar un formulario.
         protected override void OnPreInit(EventArgs e)
         {
-            if (!(Session["Cliente"] is Cliente cliente) || cliente.Id <= 0
+            if (!EsReservaDeRecepcion() && (!(Session["Cliente"] is Cliente cliente) || cliente.Id <= 0
                 || !(Session["PerfilUsuario"] is PerfilUsuario perfil)
-                || perfil != PerfilUsuario.Cliente)
+                || perfil != PerfilUsuario.Cliente))
             {
                 Response.Redirect("~/Ingresar.aspx");
                 return;
@@ -27,6 +36,9 @@ namespace Aplicación_de_turnos_Barberia
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            pnlClienteRecepcion.Visible = EsReservaDeRecepcion();
+            lnkVolver.NavigateUrl = EsReservaDeRecepcion() ? "~/Recepcion.aspx" : "~/Servicios.aspx";
+            lnkVolver.Text = EsReservaDeRecepcion() ? "Volver a Recepción" : "Volver a servicios";
             txtFecha.Attributes["min"] = DateTime.Today.ToString("yyyy-MM-dd");
             if (!IsPostBack)
             {
@@ -67,9 +79,94 @@ namespace Aplicación_de_turnos_Barberia
         // Cargar los barberos y servicios en los dropdownlists.
         private void PrepararFormulario()
         {
+            if (EsReservaDeRecepcion())
+                CargarClientesRecepcion();
             CargarBarberos();
             CargarServicios();
-            AplicarPreseleccion();
+            if (!EsReservaDeRecepcion())
+                AplicarPreseleccion();
+        }
+
+        private void CargarClientesRecepcion()
+        {
+            lblResultadoClientes.Text = "Escribí para buscar y elegí una sugerencia. Se muestran hasta 10 coincidencias.";
+            int id;
+            if (!int.TryParse(Request.QueryString["clienteId"], out id))
+                return;
+
+            MostrarClienteSeleccionado(new ClienteDatos().BuscarPorId(id));
+        }
+
+        private void MostrarClienteSeleccionado(Cliente cliente)
+        {
+            if (cliente == null || !cliente.Activo)
+            {
+                hfClienteReservaId.Value = string.Empty;
+                txtBuscarClienteReserva.Text = string.Empty;
+                lblResultadoClientes.Text = "No se encontró un cliente activo. Buscá y seleccioná otra ficha.";
+                return;
+            }
+
+            hfClienteReservaId.Value = cliente.Id.ToString(CultureInfo.InvariantCulture);
+            txtBuscarClienteReserva.Text = DescribirCliente(cliente);
+            lblResultadoClientes.Text = "Cliente seleccionado para el turno.";
+        }
+
+        protected void btnSeleccionarClienteReserva_Click(object sender, EventArgs e)
+        {
+            if (!EsReservaDeRecepcion())
+                return;
+
+            ReiniciarHorarios();
+            EjecutarAccion(() =>
+            {
+                var cliente = new ClienteDatos().BuscarPorId(ObtenerClienteReservaId());
+                MostrarClienteSeleccionado(cliente);
+                if (cliente != null && cliente.Activo)
+                    CargarDisponibilidad();
+            });
+        }
+
+        private static string DescribirCliente(Cliente cliente)
+        {
+            return cliente.Apellido + ", " + cliente.Nombre + " — " + cliente.Telefono;
+        }
+
+        // Esta consulta AJAX exige el mismo perfil que la pantalla de Recepción.
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object BuscarClientes(string texto)
+        {
+            var perfil = HttpContext.Current.Session["PerfilUsuario"];
+            if (!(perfil is PerfilUsuario)
+                || ((PerfilUsuario)perfil != PerfilUsuario.Recepcionista
+                    && (PerfilUsuario)perfil != PerfilUsuario.Administrador))
+                throw new HttpException(403, "No tenés permiso para buscar clientes.");
+
+            try
+            {
+                return new ClienteDatos().BuscarSugerencias(texto)
+                    .Select(c => new { c.Id, Descripcion = DescribirCliente(c) }).ToArray();
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Búsqueda de clientes: {0}", ex);
+                throw new HttpException(503, "No pudimos consultar los clientes.");
+            }
+            catch (ConfigurationErrorsException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Configuración de clientes: {0}", ex);
+                throw new HttpException(503, "No pudimos consultar los clientes.");
+            }
+        }
+        // Un cliente siempre reserva para sí mismo; solo el personal puede elegir otra ficha.
+        private int ObtenerClienteReservaId()
+        {
+            if (!EsReservaDeRecepcion())
+                return ((Cliente)Session["Cliente"]).Id;
+
+            int id;
+            return int.TryParse(hfClienteReservaId.Value, out id) ? id : 0;
         }
 
         private void CargarBarberos()
@@ -204,6 +301,9 @@ namespace Aplicación_de_turnos_Barberia
         private string LeerSolicitud(out Turno solicitud)
         {
             solicitud = null;
+            int clienteId = ObtenerClienteReservaId();
+            if (clienteId <= 0)
+                return "Seleccioná el cliente al que le estás dando el turno.";
             int barberoId, servicioId;
             DateTime fecha, fechaHora;
             string error = LeerSeleccion(out barberoId, out servicioId, out fecha);
@@ -220,7 +320,7 @@ namespace Aplicación_de_turnos_Barberia
 
             solicitud = new Turno
             {
-                Cliente = (Cliente)Session["Cliente"],
+                Cliente = new Cliente { Id = clienteId },
                 Barbero = new Barbero { Id = barberoId },
                 Servicio = new Servicio { Id = servicioId },
                 FechaHora = fechaHora
@@ -244,8 +344,8 @@ namespace Aplicación_de_turnos_Barberia
 
             // Redirige a un GET para que actualizar el navegador no repita el envío.
             Session["FechaReservaConfirmada"] = solicitud.FechaHora;
-            Session["IdServicio"] = solicitud.Servicio.Id;
-            Response.Redirect("~/ReservarTurno.aspx", false);
+            Session.Remove("IdServicio");
+            Response.Redirect(EsReservaDeRecepcion() ? "~/ReservarTurno.aspx" : "~/MiCuenta.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
 

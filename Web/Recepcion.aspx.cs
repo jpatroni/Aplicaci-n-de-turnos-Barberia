@@ -8,6 +8,7 @@ using System.Web.UI.WebControls;
 using Datos;
 using System.Data.SqlClient;
 
+
 namespace Aplicación_de_turnos_Barberia
 {
     public partial class Recepcion : System.Web.UI.Page
@@ -98,6 +99,7 @@ namespace Aplicación_de_turnos_Barberia
         // Llena los campos con los datos del cliente y muestra el panel.
         private void MostrarEdicion(Cliente cliente)
         {
+
             txtEditarNombre.Text = cliente.Nombre;
             txtEditarApellido.Text = cliente.Apellido;
             txtEditarTelefono.Text = cliente.Telefono;
@@ -199,6 +201,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CerrarEdicion()
         {
+
             pnlEdision.Visible = false;
             dgvClientes.SelectedIndex = -1;
             ViewState.Remove("ClienteActivo");

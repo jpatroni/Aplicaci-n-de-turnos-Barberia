@@ -14,6 +14,7 @@ namespace Aplicación_de_turnos_Barberia
             menuIngresar.Visible = !sesionIniciada;
             menuRegistrarse.Visible = !sesionIniciada;
             menuCerrarSesion.Visible = sesionIniciada;
+            menuMiCuenta.Visible = Session["PerfilUsuario"] is PerfilUsuario perfil && perfil == PerfilUsuario.Cliente;
         }
 
         protected void btnCerrarSesion_Click(object sender, EventArgs e)

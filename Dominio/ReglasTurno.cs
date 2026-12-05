@@ -5,6 +5,11 @@ namespace Dominio
     // Reglas compartidas por disponibilidad, reserva y reprogramación.
     public static class ReglasTurno
     {
+        public static bool EsProximo(Turno turno, DateTime ahora)
+        {
+            return turno.Estado == EstadoTurno.Confirmado && turno.FechaHora > ahora;
+        }
+
         public static bool EsDiaDeAtencion(DateTime fecha)
         {
             return fecha.DayOfWeek != DayOfWeek.Sunday

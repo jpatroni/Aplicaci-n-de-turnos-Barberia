@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <title>Barbería</title>
+    <link rel="icon" type="image/png" href="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>" />
 
     <!-- Bootstrap: estilos compartidos por todas las páginas -->
     <link href="<%= ResolveUrl("~/Content/bootstrap.min.css") %>"
@@ -30,7 +31,9 @@
             <div class="container">
 
                 <a class="navbar-brand" href="<%= ResolveUrl("~/Default.aspx") %>">
-                    Barbería
+                    <img class="marca-logo" src="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>"
+                         width="48" height="48" alt="" />
+                    <span>Barbería</span>
                 </a>
 
                 <!-- En celular aparece este botón para abrir el menú -->
@@ -61,6 +64,9 @@
                             </a>
                         </li>
 
+                        <li id="menuMiCuenta" runat="server" class="nav-item" visible="false">
+                            <asp:HyperLink runat="server" NavigateUrl="~/MiCuenta.aspx" CssClass="nav-link" Text="Mi cuenta" />
+                        </li>
                       <li id="menuIngresar" runat="server" class="nav-item">
     <asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx"
         CssClass="nav-link" Text="Iniciar sesión" />

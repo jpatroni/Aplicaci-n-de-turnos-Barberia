@@ -85,7 +85,7 @@ namespace Datos
             {
                 comando.Parameters.Add("@EmailAcceso", SqlDbType.NVarChar, 254).Value = emailAcceso;
 
-                // El registro público siempre crea cuentas con perfil Cliente.
+                // Tanto el registro público como el alta desde Recepción crean cuentas de Cliente.
                 comando.Parameters.Add("@Perfil", SqlDbType.Int).Value = (int)PerfilUsuario.Cliente;
 
                 comando.Parameters.Add("@ClienteId", SqlDbType.Int).Value = clienteId;

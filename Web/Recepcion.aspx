@@ -14,6 +14,10 @@
                  NavigateUrl ="~/AgendaRecepcion.aspx"
                  Text="Ver agenda de turnos"
                  CssClass="btn btn-primary" />
+             <asp:HyperLink runat="server" NavigateUrl="~/ReservarTurno.aspx"
+                 Text="Dar turno" CssClass="btn btn-primary" />
+             <asp:HyperLink runat="server" Text="Nuevo cliente" CssClass="btn btn-outline-dark"
+                 NavigateUrl="~/NuevoCliente.aspx" />
          </div>
 
      <p>Listado de clientes</p>
@@ -43,12 +47,14 @@
              <asp:BoundField DataField="Email" HeaderText="Email" />
              <asp:CheckBoxField DataField="Activo" HeaderText="Activo" />
              <asp:CommandField ShowSelectButton="True" SelectText="Editar" />
+             <asp:HyperLinkField HeaderText="Turnos" Text="Dar turno"
+                 DataNavigateUrlFields="Id" DataNavigateUrlFormatString="~/ReservarTurno.aspx?clienteId={0}" />
 
          </Columns>
          </asp:GridView>
          <asp:Label ID="lblMensajeRecepcion" runat="server" CssClass="text-danger" />
          <asp:Panel ID="pnlEdision" runat="server" Visible="false" CssClass="mt-4">
-             <h2>  Editar Cliente</h2>
+             <h2>Datos del cliente</h2>
              <div class="mb-3">
                  <asp:Label runat="server" 
                      AssociatedControlID="txtEditarNombre" Text="Nombre"

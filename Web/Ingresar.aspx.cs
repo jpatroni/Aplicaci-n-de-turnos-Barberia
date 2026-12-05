@@ -80,7 +80,7 @@ namespace Aplicación_de_turnos_Barberia
             if (perfil == PerfilUsuario.Administrador)
                 return "~/Administracion.aspx";
 
-            return "~/Servicios.aspx";
+            return Session["IdServicio"] != null ? "~/ReservarTurno.aspx" : "~/MiCuenta.aspx";
         }
 
         protected void btnVolver_Click(object sender, EventArgs e)

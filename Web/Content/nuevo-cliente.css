@@ -1,0 +1,33 @@
+.nuevo-cliente-formulario {
+    max-width: 860px;
+}
+
+.nuevo-cliente-campos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 36px;
+}
+
+.nuevo-cliente-campos .reservar-campo {
+    margin-bottom: 0;
+}
+
+.nuevo-cliente-campos .form-control {
+    box-sizing: border-box;
+    min-height: 48px;
+}
+
+.nuevo-cliente-aclaracion {
+    margin: 32px 0 0;
+    color: #c8bbae;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .nuevo-cliente-pagina { padding: 28px 16px; }
+    .nuevo-cliente-formulario { padding: 28px 20px; }
+    .nuevo-cliente-campos { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .nuevo-cliente-formulario h1 { font-size: 32px; }
+    .nuevo-cliente-formulario .reservar-botones > * { width: 100%; text-align: center; }
+}
