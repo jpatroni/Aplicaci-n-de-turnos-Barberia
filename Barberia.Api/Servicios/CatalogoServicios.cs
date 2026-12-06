@@ -1,9 +1,17 @@
 ﻿using Barberia.Api.Dtos;
 
+using Barberia.Api.Infraestructura;
+
 namespace Barberia.Api.Servicios
 {
     public class CatalogoServicios : ICatalogoServicios
     {
+        private readonly ConsultaServiciosSql _consulta;
+
+        public CatalogoServicios(ConsultaServiciosSql consulta)
+        {
+            _consulta = consulta;
+        }
 
         public List<ServicioRespuesta> BuscarPorNombre(string? nombre)
         {
@@ -23,23 +31,7 @@ namespace Barberia.Api.Servicios
 
         public List<ServicioRespuesta> Listar()
         {
-            return new List<ServicioRespuesta>
-            {
-                new ServicioRespuesta
-                {
-                    Id = 1,
-                    Nombre = "Corte de pelo",
-                    Precio = 10000m,
-                    DuracionMinutos = 30
-                },
-                new ServicioRespuesta
-                {
-                    Id = 2,
-                    Nombre = "Corte de barba",
-                    Precio = 15000m,
-                    DuracionMinutos = 30
-                }
-            };
+            return _consulta.ListarActivos();
         }
 
         public ServicioRespuesta? BuscarPorId(int id)

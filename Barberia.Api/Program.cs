@@ -1,4 +1,5 @@
 using Barberia.Api.Servicios;
+using Barberia.Api.Infraestructura;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<ICatalogoServicios, CatalogoServicios>();
+builder.Services.AddScoped<ConexionSql>();
+builder.Services.AddScoped<ConsultaServiciosSql>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
