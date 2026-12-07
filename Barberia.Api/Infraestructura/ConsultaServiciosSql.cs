@@ -22,6 +22,12 @@ namespace Barberia.Api.Infraestructura
     WHERE Activo = 1
     ORDER BY Nombre;";
 
+        private const string SqlBuscarPorId = @"
+    SELECT Id, Nombre, Precio, DuracionMinutos
+    FROM dbo.Servicios
+    WHERE Id = @Id
+      AND Activo = 1;";
+
 
         public List<ServicioRespuesta> ListarActivos()
         {
@@ -48,6 +54,30 @@ namespace Barberia.Api.Infraestructura
             return servicios;
         }
 
+        public ServicioRespuesta? BuscarPorId(int id)
+        {
+            using var conexion = _conexionSql.CrearConexion();
+            using var comando = new SqlCommand(SqlBuscarPorId, conexion);
+
+            comando.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = id;
+
+            conexion.Open();
+
+            using var lector = comando.ExecuteReader();
+
+            if (!lector.Read())
+            {
+                return null;
+            }
+
+            return new ServicioRespuesta
+            {
+                Id = (int)lector["Id"],
+                Nombre = (string)lector["Nombre"],
+                Precio = (decimal)lector["Precio"],
+                DuracionMinutos = (int)lector["DuracionMinutos"]
+            };
+        }
 
     }
 }

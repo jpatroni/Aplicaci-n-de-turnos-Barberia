@@ -36,9 +36,8 @@ namespace Barberia.Api.Servicios
 
         public ServicioRespuesta? BuscarPorId(int id)
         {
-            return Listar().FirstOrDefault(s => s.Id == id);
+            return _consulta.BuscarPorId(id);
         }
-
 
 
     }

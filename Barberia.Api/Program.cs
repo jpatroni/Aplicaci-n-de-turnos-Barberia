@@ -7,6 +7,20 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+
+builder.Services.AddProblemDetails(opciones =>
+{
+    opciones.CustomizeProblemDetails = contexto =>
+    {
+        if (contexto.ProblemDetails.Status == 500)
+        {
+            contexto.ProblemDetails.Title = "Ocurrió un error interno.";
+            contexto.ProblemDetails.Detail =
+                "No pudimos completar la solicitud. Intentá nuevamente más tarde.";
+        }
+    };
+});
+
 builder.Services.AddScoped<ICatalogoServicios, CatalogoServicios>();
 builder.Services.AddScoped<ConexionSql>();
 builder.Services.AddScoped<ConsultaServiciosSql>();
@@ -14,6 +28,7 @@ builder.Services.AddScoped<ConsultaServiciosSql>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
