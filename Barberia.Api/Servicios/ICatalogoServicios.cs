@@ -9,5 +9,7 @@ namespace Barberia.Api.Servicios
         List<ServicioRespuesta> BuscarPorNombre(string? nombre);
 
         ServicioRespuesta? BuscarPorId(int id);
+
+        int Crear(CrearServicioSolicitud solicitud);
     }
 }

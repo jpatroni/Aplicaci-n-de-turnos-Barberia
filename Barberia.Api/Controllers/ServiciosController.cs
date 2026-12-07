@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Barberia.Api.Servicios;
+using Barberia.Api.Dtos;
 
 
 namespace Barberia.Api.Controllers
@@ -42,6 +43,18 @@ namespace Barberia.Api.Controllers
             }
 
             return Ok(servicio);
+        }
+
+
+        [HttpPost]
+        public IActionResult Crear([FromBody] CrearServicioSolicitud solicitud)
+        {
+            int id = _catalogo.Crear(solicitud);
+
+            return CreatedAtAction(
+                nameof(ObtenerPorId),
+                new { id },
+                new { id });
         }
 
 

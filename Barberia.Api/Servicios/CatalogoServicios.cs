@@ -15,18 +15,12 @@ namespace Barberia.Api.Servicios
 
         public List<ServicioRespuesta> BuscarPorNombre(string? nombre)
         {
-            var servicios = Listar();
-
             if (string.IsNullOrWhiteSpace(nombre))
             {
-                return servicios;
+                return Listar();
             }
 
-            return servicios
-                .Where(s => s.Nombre.Contains(
-                    nombre,
-                    StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            return _consulta.BuscarPorNombre(nombre.Trim());
         }
 
         public List<ServicioRespuesta> Listar()
@@ -37,6 +31,11 @@ namespace Barberia.Api.Servicios
         public ServicioRespuesta? BuscarPorId(int id)
         {
             return _consulta.BuscarPorId(id);
+        }
+
+        public int Crear(CrearServicioSolicitud solicitud)
+        {
+            return _consulta.Crear(solicitud);
         }
 
 
