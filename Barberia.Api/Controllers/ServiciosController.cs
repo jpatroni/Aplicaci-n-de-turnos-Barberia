@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Barberia.Api.Servicios;
 using Barberia.Api.Dtos;
+using Barberia.Api.Seguridad;
+using Microsoft.AspNetCore.Authorization;
 
 
 namespace Barberia.Api.Controllers
@@ -47,6 +49,7 @@ namespace Barberia.Api.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = RolesUsuario.Administrador)]
         public IActionResult Crear([FromBody] CrearServicioSolicitud solicitud)
         {
             int id = _catalogo.Crear(solicitud);
@@ -58,6 +61,7 @@ namespace Barberia.Api.Controllers
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Roles = RolesUsuario.Administrador)]
         public IActionResult Actualizar(
     int id,
     [FromBody] ActualizarServicioSolicitud solicitud)
@@ -80,6 +84,7 @@ namespace Barberia.Api.Controllers
 
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = RolesUsuario.Administrador)]
         public IActionResult DarDeBaja(int id)
         {
             if (id <= 0)

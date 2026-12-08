@@ -15,15 +15,15 @@ builder.Services.AddProblemDetails(opciones =>
     {
         if (contexto.ProblemDetails.Status == 500)
         {
-            contexto.ProblemDetails.Title = "OcurriÛ un error interno.";
+            contexto.ProblemDetails.Title = "Ocurri√≥ un error interno.";
             contexto.ProblemDetails.Detail =
-                "No pudimos completar la solicitud. Intent· nuevamente m·s tarde.";
+                "No pudimos completar la solicitud. Intent√° nuevamente m√°s tarde.";
         }
     };
 });
 
 builder.Services.AddScoped<ConsultaUsuariosSql>();
-builder.Services.AddScoped<ServicioAutenticacion>();
+builder.Services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
 
 builder.Services.AddScoped<
     IVerificadorContrasenas,
@@ -34,6 +34,10 @@ builder.Services.AddScoped<ConexionSql>();
 builder.Services.AddScoped<ConsultaServiciosSql>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AgregarSeguridadJwt(builder.Configuration);
+
+
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -46,8 +50,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

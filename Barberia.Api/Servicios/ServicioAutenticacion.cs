@@ -4,7 +4,7 @@ using Barberia.Api.Modelos;
 
 namespace Barberia.Api.Servicios
 {
-    public class ServicioAutenticacion
+    public class ServicioAutenticacion : IServicioAutenticacion
     {
         private readonly ConsultaUsuariosSql _consultaUsuarios;
         private readonly IVerificadorContrasenas _verificador;
