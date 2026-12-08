@@ -42,6 +42,16 @@ OUTPUT INSERTED.Id
 VALUES
 (@Nombre, @Precio, @DuracionMinutos, 1);";
 
+        //consulta de update
+        private const string SqlActualizar = @" 
+    UPDATE dbo.Servicios
+    SET Nombre = @Nombre,
+        Precio = @Precio,
+        DuracionMinutos = @DuracionMinutos
+    WHERE Id = @Id
+      AND Activo = 1;";
+
+
         public List<ServicioRespuesta> ListarActivos()
         {
             var servicios = new List<ServicioRespuesta>();
@@ -120,31 +130,62 @@ VALUES
             using var conexion = _conexionSql.CrearConexion();
             using var comando = new SqlCommand(SqlCrear, conexion);
 
-            AgregarParametrosCreacion(comando, solicitud);
+            AgregarParametrosServicio(
+       comando,
+       solicitud.Nombre,
+       solicitud.Precio,
+       solicitud.DuracionMinutos);
 
             conexion.Open();
 
             return Convert.ToInt32(comando.ExecuteScalar());
         }
 
-        private void AgregarParametrosCreacion(
-            SqlCommand comando,
-            CrearServicioSolicitud solicitud)
+        public bool Actualizar(int id, ActualizarServicioSolicitud solicitud)
+        {
+            using var conexion = _conexionSql.CrearConexion();
+            using var comando = new SqlCommand(SqlActualizar, conexion);
+
+            AgregarParametrosServicio(
+                comando,
+                solicitud.Nombre,
+                solicitud.Precio,
+                solicitud.DuracionMinutos);
+
+            comando.Parameters
+                .Add("@Id", System.Data.SqlDbType.Int)
+                .Value = id;
+
+            conexion.Open();
+
+            return comando.ExecuteNonQuery() > 0;
+
+
+
+        }
+
+
+
+        private void AgregarParametrosServicio(
+    SqlCommand comando,
+    string nombre,
+    decimal precio,
+    int duracionMinutos)
         {
             comando.Parameters
                 .Add("@Nombre", System.Data.SqlDbType.NVarChar, 100)
-                .Value = solicitud.Nombre.Trim();
+                .Value = nombre.Trim();
 
-            var precio = comando.Parameters
+            var parametroPrecio = comando.Parameters
                 .Add("@Precio", System.Data.SqlDbType.Decimal);
 
-            precio.Precision = 10;
-            precio.Scale = 2;
-            precio.Value = solicitud.Precio;
+            parametroPrecio.Precision = 10;
+            parametroPrecio.Scale = 2;
+            parametroPrecio.Value = precio;
 
             comando.Parameters
                 .Add("@DuracionMinutos", System.Data.SqlDbType.Int)
-                .Value = solicitud.DuracionMinutos;
+                .Value = duracionMinutos;
         }
 
     }

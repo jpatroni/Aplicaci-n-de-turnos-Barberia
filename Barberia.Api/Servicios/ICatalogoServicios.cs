@@ -11,5 +11,7 @@ namespace Barberia.Api.Servicios
         ServicioRespuesta? BuscarPorId(int id);
 
         int Crear(CrearServicioSolicitud solicitud);
+
+        bool Actualizar(int id, ActualizarServicioSolicitud solicitud);
     }
 }

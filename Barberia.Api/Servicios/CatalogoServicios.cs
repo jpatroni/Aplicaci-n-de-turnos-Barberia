@@ -38,6 +38,10 @@ namespace Barberia.Api.Servicios
             return _consulta.Crear(solicitud);
         }
 
+        public bool Actualizar(int id, ActualizarServicioSolicitud solicitud)
+        {
+            return _consulta.Actualizar(id, solicitud);
+        }
 
     }
 }

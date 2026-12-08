@@ -57,6 +57,27 @@ namespace Barberia.Api.Controllers
                 new { id });
         }
 
+        [HttpPut("{id:int}")]
+        public IActionResult Actualizar(
+    int id,
+    [FromBody] ActualizarServicioSolicitud solicitud)
+        {
+            if (id <= 0)
+            {
+                return BadRequest("El ID debe ser mayor que cero.");
+            }
+
+            bool actualizado = _catalogo.Actualizar(id, solicitud);
+
+            if (!actualizado)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+
+
 
     }
 }
