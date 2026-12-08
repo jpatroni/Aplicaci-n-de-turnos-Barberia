@@ -51,6 +51,12 @@ VALUES
     WHERE Id = @Id
       AND Activo = 1;";
 
+        private const string SqlDarDeBaja = @"
+    UPDATE dbo.Servicios
+    SET Activo = 0
+    WHERE Id = @Id
+      AND Activo = 1;";
+
 
         public List<ServicioRespuesta> ListarActivos()
         {
@@ -162,6 +168,20 @@ VALUES
 
 
 
+        }
+
+        public bool DarDeBaja(int id)
+        {
+            using var conexion = _conexionSql.CrearConexion();
+            using var comando = new SqlCommand(SqlDarDeBaja, conexion);
+
+            comando.Parameters
+                .Add("@Id", System.Data.SqlDbType.Int)
+                .Value = id;
+
+            conexion.Open();
+
+            return comando.ExecuteNonQuery() > 0;
         }
 
 

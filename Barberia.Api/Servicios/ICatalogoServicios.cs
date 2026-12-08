@@ -13,5 +13,6 @@ namespace Barberia.Api.Servicios
         int Crear(CrearServicioSolicitud solicitud);
 
         bool Actualizar(int id, ActualizarServicioSolicitud solicitud);
+        bool DarDeBaja(int id);
     }
 }

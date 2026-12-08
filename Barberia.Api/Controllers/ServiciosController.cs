@@ -79,5 +79,24 @@ namespace Barberia.Api.Controllers
 
 
 
+        [HttpDelete("{id:int}")]
+        public IActionResult DarDeBaja(int id)
+        {
+            if (id <= 0)
+            {
+                return BadRequest("El ID debe ser mayor que cero.");
+            }
+
+            bool dadoDeBaja = _catalogo.DarDeBaja(id);
+
+            if (!dadoDeBaja)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+
+
     }
 }

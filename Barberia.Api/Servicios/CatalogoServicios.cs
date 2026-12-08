@@ -43,5 +43,11 @@ namespace Barberia.Api.Servicios
             return _consulta.Actualizar(id, solicitud);
         }
 
+        public bool DarDeBaja(int id)
+        {
+            return _consulta.DarDeBaja(id);
+        }
+
+
     }
 }
