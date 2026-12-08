@@ -1,5 +1,6 @@
 using Barberia.Api.Servicios;
 using Barberia.Api.Infraestructura;
+using Barberia.Api.Seguridad;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,13 @@ builder.Services.AddProblemDetails(opciones =>
         }
     };
 });
+
+builder.Services.AddScoped<ConsultaUsuariosSql>();
+builder.Services.AddScoped<ServicioAutenticacion>();
+
+builder.Services.AddScoped<
+    IVerificadorContrasenas,
+    VerificadorContrasenas>();
 
 builder.Services.AddScoped<ICatalogoServicios, CatalogoServicios>();
 builder.Services.AddScoped<ConexionSql>();
