@@ -1,6 +1,7 @@
 using Barberia.Api.Servicios;
 using Barberia.Api.Infraestructura;
 using Barberia.Api.Seguridad;
+using Barberia.Api.Documentacion;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,8 +33,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<ICatalogoServicios, CatalogoServicios>();
 builder.Services.AddScoped<ConexionSql>();
 builder.Services.AddScoped<ConsultaServiciosSql>();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AgregarDocumentacionApi();
 
 builder.Services.AgregarSeguridadJwt(builder.Configuration);
 
@@ -46,8 +46,15 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-}
 
+    app.UseSwaggerUI(opciones =>
+    {
+        opciones.DocumentTitle = "Barbería API — Documentación";
+        opciones.SwaggerEndpoint(
+            "/openapi/v1.json",
+            "Barbería API v1");
+    });
+}
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

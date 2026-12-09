@@ -2,6 +2,12 @@
 
 API ASP.NET Core sobre .NET 10. Usa la base SQL Server `BarberiaDB` del proyecto.
 
+## Para qué se documenta
+
+La documentación es el contrato de uso de la API: explica qué dirección llamar, qué datos enviar, qué permisos hacen falta y cómo interpretar las respuestas. Ayuda a quien construya una pantalla web o móvil, a los compañeros que mantengan el código y a quienes revisen el proyecto en el portafolio.
+
+OpenAPI es el documento técnico en JSON que describe ese contrato. Swagger UI lo lee y construye una pantalla para explorar y probar las operaciones. Las descripciones y los esquemas se generan a partir del código y se completan con metadatos; las pruebas comprueban que coincidan con las respuestas reales.
+
 ## Configuración local
 
 1. Tener instalado el SDK de .NET 10 y preparar SQL Server con los scripts de `BaseDeDatos`.
@@ -29,6 +35,36 @@ Para ejecutar:
 dotnet run --project Barberia.Api --launch-profile https
 ```
 
+## Documentación interactiva y Swagger
+
+Con la API ejecutándose en desarrollo:
+
+- Pantalla: `https://localhost:7144/swagger`.
+- Documento OpenAPI: `https://localhost:7144/openapi/v1.json`.
+
+La pantalla muestra las seis operaciones del catálogo y del login. El ejemplo `WeatherForecast` de la plantilla queda fuera de la documentación de la barbería.
+
+Para consultar sin iniciar sesión:
+
+1. Desplegar **GET /api/servicios**.
+2. Elegir **Try it out**. El filtro `nombre` es opcional; se puede dejar vacío.
+3. Pulsar **Execute**. La respuesta `200` contiene los servicios activos.
+
+Para usar un token:
+
+1. Desplegar **POST /api/autenticacion/login** y elegir **Try it out**.
+2. Reemplazar el correo y la contraseña del ejemplo por los de una cuenta existente. El ejemplo no contiene credenciales reales.
+3. Pulsar **Execute**. Si las credenciales son correctas, copiar solamente el valor de `token`, sin comillas.
+4. Pulsar **Authorize**, pegar el token sin escribir `Bearer` y confirmar con **Authorize**. La herramienta agrega el prefijo al enviar la solicitud.
+5. Cerrar el cuadro y probar una operación. Las modificaciones exigen un token de Administrador, no de Cliente ni de Recepcionista.
+6. Si vence el token, iniciar sesión nuevamente. Para probar sin token, usar **Authorize → Logout**.
+
+Una prueba de permisos que no cambia datos consiste en consultar primero un ID inexistente con GET y luego enviar PUT con ese mismo ID y datos válidos. Sin token responde `401`; con un token de Cliente o Recepcionista, `403`; con uno de Administrador, `404`, porque el acceso pasó pero el servicio no existe. Un PUT válido sobre un ID existente sí modifica el servicio, y DELETE lo marca inactivo.
+
+Las operaciones muestran sus formatos de entrada, ejemplos y respuestas. Se distinguen los errores `400` de validación, `401` de autenticación, `403` de permisos, `404` de recurso ausente, `415` cuando el cuerpo no se envía como JSON y `500` para errores internos. PUT documenta tanto el mensaje de ID inválido como el objeto de validación del cuerpo. La creación publica la cabecera `Location`, donde se puede consultar el ID recién generado.
+
+Swagger y el documento se publican solamente en el entorno Development. Los atributos de documentación no reemplazan la validación ni la autorización: `[Authorize]` y la configuración JWT siguen controlando los permisos en el servidor.
+
 ## Probar desde Postman
 
 1. Enviar `POST https://localhost:7144/api/autenticacion/login` con **Body → raw → JSON**:
@@ -48,6 +84,7 @@ dotnet run --project Barberia.Api --launch-profile https
 | --- | --- | --- |
 | `GET /api/servicios` | Público | `200` |
 | `GET /api/servicios/{id}` | Público | `200` o `404` |
+| `POST /api/autenticacion/login` | Público | `200` con el token, o `401` |
 | `POST /api/servicios` | Administrador | `201` |
 | `PUT /api/servicios/{id}` | Administrador | `204` o `404` |
 | `DELETE /api/servicios/{id}` | Administrador | `204` o `404` |
@@ -68,6 +105,18 @@ La validación comprueba firma HMAC-SHA256, emisor, audiencia y vencimiento, sin
 - `ConfiguracionSeguridad`: registra las dependencias y configura la validación JWT.
 - `ServiciosController`: exige el rol Administrador en las operaciones de modificación.
 
+## Cómo se construyó la documentación
+
+1. Los DTO definen los datos. Por ejemplo, `CrearServicioSolicitud` describe la entrada y `CrearServicioRespuesta` contiene el ID creado.
+2. Los atributos de los controladores aportan el título (`EndpointSummary`), la explicación (`EndpointDescription`) y los códigos y tipos de respuesta (`ProducesResponseType`). Cada atributo describe el comportamiento del método; no ejecuta consultas ni modifica datos.
+3. `Documentacion/RegistroDocumentacion.cs` conecta las personalizaciones con la generación de OpenAPI. `Program.cs` solo llama a ese registro y publica el documento y la pantalla durante el desarrollo.
+4. `DocumentoApiTransformer` prepara el título, la explicación general y la definición de autenticación Bearer. Esa definición habilita el botón Authorize.
+5. `OperacionApiTransformer` lee los permisos de cada endpoint para marcar únicamente las operaciones protegidas. También agrega ejemplos, explica los parámetros, documenta Location y los dos formatos del error de PUT.
+6. `ReglasEsquemaTransformer` refleja la regla personalizada de precio mayor que cero y los campos obligatorios de las solicitudes de servicios.
+7. Swagger UI lee el documento resultante y presenta los formularios. Al pulsar Execute, hace una solicitud HTTP real, igual que Postman.
+
+Estos cambios conservan la separación entre documentación, controladores, servicios y acceso a datos. Si cambia el comportamiento de una operación, hay que actualizar sus metadatos y comprobar el contrato con las pruebas; el generador no puede adivinar por sí solo todos los resultados posibles.
+
 ## Pruebas automatizadas
 
 Desde la carpeta de la solución:
@@ -77,3 +126,5 @@ dotnet run --project Barberia.Api.Tests
 ```
 
 Las pruebas de integración usan la autenticación JWT y los controladores reales, con cuentas y catálogo simulados en memoria. No requieren la clave local ni modifican SQL Server. Comprueban los roles, firmas inválidas, tokens vencidos, emisor y audiencia incorrectos, configuración incompleta y los resultados HTTP. La verificación de cuentas reales en SQL se puede completar desde Postman con las cuentas del proyecto.
+
+Las pruebas de `DocumentacionOpenApiTests` también leen OpenAPI, verifican los requisitos Bearer de cada operación, usan los ejemplos publicados y comparan códigos y tipos de contenido con las respuestas HTTP. Comprueban que Swagger cargue en desarrollo, que la documentación no se publique en otros entornos y que no incluya la clave de firma ni los hashes de las cuentas.

@@ -13,6 +13,13 @@ namespace Barberia.Api.Tests;
 
 public class ApiDePrueba : WebApplicationFactory<Program>
 {
+    private readonly bool _documentacion;
+
+    public ApiDePrueba(bool documentacion = false)
+    {
+        _documentacion = documentacion;
+    }
+
     public ConfiguracionJwt Jwt { get; } = new()
     {
         Issuer = "Barberia.Pruebas",
@@ -23,7 +30,7 @@ public class ApiDePrueba : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(_documentacion ? "Development" : "Testing");
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureAppConfiguration((_, configuracion) =>
             configuracion.AddInMemoryCollection(new Dictionary<string, string?>

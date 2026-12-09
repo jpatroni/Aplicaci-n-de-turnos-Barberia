@@ -8,6 +8,8 @@ namespace Barberia.Api.Controllers
 {
     [ApiController]
     [Route("api/autenticacion")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError,
+        "application/problem+json")]
     public class AutenticacionController : ControllerBase
     {
         private readonly IServicioAutenticacion _servicio;
@@ -24,6 +26,12 @@ namespace Barberia.Api.Controllers
         [AllowAnonymous]
         [HttpPost("login")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [EndpointSummary("Iniciar sesión y obtener un token")]
+        [EndpointDescription("Usá el correo y la contraseña de una cuenta existente. Los datos del ejemplo deben reemplazarse. Copiá el campo token de la respuesta y pegalo en Authorize. El rol se obtiene de la cuenta guardada en SQL; no se envía en la solicitud.")]
+        [ProducesResponseType(typeof(IniciarSesionRespuesta), StatusCodes.Status200OK, "application/json")]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status401Unauthorized, "text/plain")]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType, "application/problem+json")]
         public IActionResult IniciarSesion(
             [FromBody] IniciarSesionSolicitud solicitud)
         {
