@@ -14,6 +14,7 @@ namespace Datos
                     u.Id,
                     u.EmailAcceso,
                     u.Perfil,
+                    u.BarberiaId,
                     u.ClienteId,
                     u.PasswordHash
                 FROM dbo.Usuarios AS u
@@ -60,6 +61,9 @@ namespace Datos
                 Id = (int)lector["Id"],
                 EmailAcceso = (string)lector["EmailAcceso"],
                 Perfil = (PerfilUsuario)(int)lector["Perfil"],
+                BarberiaId = lector["BarberiaId"] == System.DBNull.Value
+                ? (int?)null
+                    : (int)lector["BarberiaId"],
                 ClienteId = lector["ClienteId"] == System.DBNull.Value
                     ? (int?)null
                     : (int)lector["ClienteId"],

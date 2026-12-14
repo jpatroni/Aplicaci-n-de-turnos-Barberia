@@ -79,14 +79,17 @@ namespace Aplicación_de_turnos_Barberia
         // Carga todos los servicios: Administración también necesita ver los inactivos.
         private void CargarServicios()
         {
-            dgvServicios.DataSource = new ServicioDatos().ListarTodos();
+            dgvServicios.DataSource =
+                new ServicioDatos().ListarPorBarberia(BarberiaId);
+
             dgvServicios.DataBind();
         }
 
         // Lee la ficha desde SQL; no toma los valores mostrados por la grilla.
         private void CargarEdicion(int id)
         {
-            Servicio servicio = new ServicioDatos().BuscarPorId(id);
+            Servicio servicio =
+    new ServicioDatos().BuscarPorId(id, BarberiaId);
             if (servicio == null)
             {
                 LimpiarFormulario();
@@ -119,6 +122,7 @@ namespace Aplicación_de_turnos_Barberia
             servicio = new Servicio
             {
                 Id = id,
+                BarberiaId = this.BarberiaId,
                 Nombre = txtNombre.Text.Trim(),
                 Precio = precio,
                 DuracionMinutos = ReglasServicio.DuracionEstimadaMinutos,
@@ -133,7 +137,8 @@ namespace Aplicación_de_turnos_Barberia
         {
             ServicioDatos datos = new ServicioDatos();
 
-            if (datos.ExisteServicio(servicio.Nombre, servicio.Id))
+            if (datos.ExisteServicio(
+     servicio.Nombre, servicio.Id, BarberiaId))
             {
                 MostrarMensaje("Ya existe otro servicio con ese nombre. Si está inactivo, podés reactivarlo.", true);
                 return;
@@ -157,7 +162,9 @@ namespace Aplicación_de_turnos_Barberia
         private void CambiarEstadoServicio(int id, bool activar)
         {
             ServicioDatos datos = new ServicioDatos();
-            bool cambiado = activar ? datos.Reactivar(id) : datos.Baja(id);
+            bool cambiado = activar
+                ? datos.Reactivar(id, BarberiaId)
+                : datos.Baja(id, BarberiaId);
 
             LimpiarFormulario();
             CargarServicios();
@@ -170,7 +177,8 @@ namespace Aplicación_de_turnos_Barberia
         // Solicita el borrado; Datos protege los servicios que tienen historial.
         private void EliminarServicio(int id)
         {
-            bool eliminado = new ServicioDatos().EliminarDefinitivamente(id);
+            bool eliminado = new ServicioDatos()
+    .EliminarDefinitivamente(id, BarberiaId); 
 
             LimpiarFormulario();
             CargarServicios();

@@ -14,7 +14,7 @@ namespace Datos
             List<Cliente> clientes = new List<Cliente>();
 
             const string sql = @"
-                SELECT Id, Nombre, Apellido, Telefono, Email, Activo
+                SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
                 FROM dbo.Clientes
                 WHERE @Texto = N''
                    OR CHARINDEX(@Texto, Nombre) > 0
@@ -47,6 +47,46 @@ namespace Datos
             return clientes;
         }
 
+        public List<Cliente> Buscar(string texto, int barberiaId)
+        {
+            if (barberiaId <= 0)
+                throw new System.ArgumentOutOfRangeException(nameof(barberiaId));
+
+            const string sql = @"
+        SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
+        FROM dbo.Clientes
+        WHERE BarberiaId = @BarberiaId
+          AND (
+              @Texto = N''
+              OR CHARINDEX(@Texto, Nombre) > 0
+              OR CHARINDEX(@Texto, Apellido) > 0
+              OR CHARINDEX(@Texto, Telefono) > 0
+          )
+        ORDER BY Apellido, Nombre, Id;";
+
+            var clientes = new List<Cliente>();
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int)
+                    .Value = barberiaId;
+
+                comando.Parameters.Add("@Texto", SqlDbType.NVarChar, 100)
+                    .Value = (texto ?? string.Empty).Trim();
+
+                conexion.Open();
+
+                using (var lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                        clientes.Add(LeerCliente(lector));
+                }
+            }
+
+            return clientes;
+        }
+
         public List<Cliente> Listar()
         {
             return Buscar(string.Empty);
@@ -61,7 +101,7 @@ namespace Datos
                 return clientes;
 
             const string sql = @"
-                SELECT TOP (10) Id, Nombre, Apellido, Telefono, Email, Activo
+                SELECT TOP (10) Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
                 FROM dbo.Clientes
                 WHERE Activo = 1 AND (CHARINDEX(@Texto, Nombre) > 0
                     OR CHARINDEX(@Texto, Apellido) > 0 OR CHARINDEX(@Texto, Telefono) > 0)
@@ -84,7 +124,7 @@ namespace Datos
         public Cliente BuscarPorId(int id)
         {
             const string sql = @"
-                SELECT Id, Nombre, Apellido, Telefono, Email, Activo
+                SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
                 FROM dbo.Clientes
                 WHERE Id = @Id;";
 
@@ -111,6 +151,34 @@ namespace Datos
             }
         }
 
+        public Cliente BuscarPorId(int id, int barberiaId)
+        {
+            if (barberiaId <= 0)
+                throw new System.ArgumentOutOfRangeException(nameof(barberiaId));
+
+            const string sql = @"
+        SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
+        FROM dbo.Clientes
+        WHERE Id = @Id
+          AND BarberiaId = @BarberiaId;";
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int)
+                    .Value = barberiaId;
+
+                conexion.Open();
+
+                using (var lector = comando.ExecuteReader())
+                {
+                    return lector.Read() ? LeerCliente(lector) : null;
+                }
+            }
+        }
+
         // Actualiza los datos de contacto de una ficha existente.
         public bool Actualizar(Cliente cliente)
         {
@@ -120,7 +188,8 @@ namespace Datos
                     Apellido = @Apellido,
                     Telefono = @Telefono,
                     Email = @Email
-                WHERE Id = @Id;";
+                WHERE Id = @Id
+                  AND BarberiaId = @BarberiaId;";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
@@ -130,7 +199,8 @@ namespace Datos
                 comando.Parameters.Add("@Telefono", SqlDbType.NVarChar, 30).Value = cliente.Telefono;
                 comando.Parameters.Add("@Email", SqlDbType.NVarChar, 254).Value = cliente.Email;
                 comando.Parameters.Add("@Id", SqlDbType.Int).Value = cliente.Id;
-
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int)
+                    .Value = cliente.BarberiaId;
                 conexion.Open();
 
                 // Si se modificó una fila, se guardaron los cambios de esa ficha.
@@ -139,14 +209,23 @@ namespace Datos
         }
 
         // Cambia el estado de la ficha sin borrarla ni modificar la cuenta.
-        public bool CambiarEstado(int id, bool activo)
+        public bool CambiarEstado(int id, bool activo, int barberiaId)
         {
-            const string sql = "UPDATE dbo.Clientes SET Activo = @Activo WHERE Id = @Id;";
+            if (barberiaId <= 0)
+                throw new System.ArgumentOutOfRangeException(nameof(barberiaId));
+
+            const string sql = @"
+                UPDATE dbo.Clientes
+                SET Activo = @Activo
+                WHERE Id = @Id
+                  AND BarberiaId = @BarberiaId
+                  AND Activo <> @Activo;";
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
                 comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
                 comando.Parameters.Add("@Activo", SqlDbType.Bit).Value = activo;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 conexion.Open();
                 return comando.ExecuteNonQuery() == 1;
             }
@@ -158,6 +237,7 @@ namespace Datos
             return new Cliente
             {
                 Id = (int)lector["Id"],
+                BarberiaId = (int)lector["BarberiaId"],
                 Nombre = (string)lector["Nombre"],
                 Apellido = (string)lector["Apellido"],
                 Telefono = (string)lector["Telefono"],

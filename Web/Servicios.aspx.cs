@@ -16,24 +16,7 @@ namespace Aplicación_de_turnos_Barberia
         // Elige la foto de presentación; los datos del servicio siguen viniendo de SQL.
         protected string ObtenerImagenServicio(string nombre)
         {
-            if (string.Equals(nombre.Trim(), "Corte de pelo",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return "~/Imagenes/corte-pelo.jpg";
-            }
-            if (string.Equals(nombre.Trim(), "Arreglo de barba",
-                StringComparison.OrdinalIgnoreCase)
-                || string.Equals(nombre.Trim(), "Corte de barba",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return "~/Imagenes/corte-de-barba.jpg";
-            }
-            if (string.Equals(nombre.Trim(), "Corte y barba",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return "~/Imagenes/corte-barba.jpg";
-            }
-            return string.Empty;
+            return Presentacion.ImagenesServicios.ObtenerRuta(nombre);
         }
 
         // Consulta los servicios activos y carga los controles de la página.

@@ -64,6 +64,14 @@
     <Folder Include="App_Data\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Content\estilos.css" />
+    <Content Include="Content\inicio.css" />
+    <Content Include="Content\fonts\Manrope-variable.ttf" />
+    <Content Include="Content\fonts\OFL-Manrope.txt" />
+    <Content Include="Imagenes\barberup-marca.jpg" />
+    <Content Include="Imagenes\barberup-intro-poster.jpg" />
+    <Content Include="Media\barberup-intro.mp4" />
+    <Content Include="Scripts\barberup.js" />
     <Content Include="AgendaRecepcion.aspx" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
@@ -96,6 +104,8 @@
     <Content Include="GestionServicios.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Imagenes\Barberos\Franco_Martinez.jpg" />
+    <Content Include="Imagenes\Barberos\2ca4608429584f6282998b82d594643e.jpg" />
+    <Content Include="Imagenes\Barberos\655270751de8402897d72033d3bd7dcf.jpg" />
     <Content Include="Imagenes\Barberos\Joaquin_Vega.jpg" />
     <Content Include="Imagenes\Barberos\Lucas_Benitez.jpg" />
     <Content Include="Imagenes\Barberos\Mateo_Silva.jpg" />
@@ -124,6 +134,7 @@
     <Content Include="Default.aspx" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Presentacion\ImagenesServicios.cs" />
     <Compile Include="AgendaRecepcion.aspx.cs">
       <DependentUpon>AgendaRecepcion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

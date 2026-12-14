@@ -14,5 +14,8 @@ namespace Dominio
         public string PasswordHash { get; set; } = string.Empty;
         public string EmailAcceso { get; set; } = string.Empty;
         public Cliente? Cliente { get; set; }
+      
+        public int? BarberiaId { get; set; }
+
     }
 }

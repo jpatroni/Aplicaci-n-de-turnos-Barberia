@@ -63,6 +63,9 @@ namespace Aplicación_de_turnos_Barberia
             Session.Remove("Cliente");
             Session.Remove("ClienteId");
             Session["PerfilUsuario"] = usuario.Perfil;
+            Session["BarberiaId"] = usuario.BarberiaId;
+            if (usuario.Perfil != PerfilUsuario.Cliente)
+                Session.Remove("IdBarbero");
 
             if (usuario.Perfil == PerfilUsuario.Cliente)
             {
@@ -80,7 +83,8 @@ namespace Aplicación_de_turnos_Barberia
             if (perfil == PerfilUsuario.Administrador)
                 return "~/Administracion.aspx";
 
-            return Session["IdServicio"] != null ? "~/ReservarTurno.aspx" : "~/MiCuenta.aspx";
+            return Session["IdServicio"] != null || Session["IdBarbero"] != null
+                ? "~/ReservarTurno.aspx" : "~/MiCuenta.aspx";
         }
 
         protected void btnVolver_Click(object sender, EventArgs e)

@@ -13,6 +13,20 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class Recepcion : System.Web.UI.Page
     {
+        private int BarberiaId
+        {
+            get
+            {
+                if (Session["BarberiaId"] is int id && id > 0)
+                {
+                    return id;
+                }
+
+                throw new HttpException(
+                    403,
+                    "No se pudo identificar la barbería de tu cuenta.");
+            }
+        }
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!VerificarAcceso())
@@ -33,7 +47,7 @@ namespace Aplicación_de_turnos_Barberia
         private void CargarClientes(string texto = "")
         {
             ClienteDatos datos = new ClienteDatos();
-            dgvClientes.DataSource = datos.Buscar(texto);
+            dgvClientes.DataSource = datos.Buscar(texto, BarberiaId);
             dgvClientes.DataBind();
         }
 
@@ -76,7 +90,8 @@ namespace Aplicación_de_turnos_Barberia
             try
             {
                 // Busca en SQL Server la ficha de la fila seleccionada.
-                Cliente cliente = new ClienteDatos().BuscarPorId(clienteId);
+                Cliente cliente = new ClienteDatos()
+    .BuscarPorId(clienteId, BarberiaId);
 
                 if (cliente == null)
                 {
@@ -182,9 +197,9 @@ namespace Aplicación_de_turnos_Barberia
             int id = (int)dgvClientes.SelectedDataKey.Value;
             try
             {
-                if (!new ClienteDatos().CambiarEstado(id, !activo))
+                if (!new ClienteDatos().CambiarEstado(id, !activo, BarberiaId))
                 {
-                    lblMensajeRecepcion.Text = "No se encontró la ficha del cliente.";
+                    lblMensajeRecepcion.Text = "La ficha no está disponible o su estado ya había cambiado. Volvé a cargarla.";
                     return;
                 }
             }
@@ -220,6 +235,7 @@ namespace Aplicación_de_turnos_Barberia
             return new Cliente
             {
                 Id = clienteId,
+                BarberiaId = this.BarberiaId,
                 Nombre = txtEditarNombre.Text.Trim(),
                 Apellido = txtEditarApellido.Text.Trim(),
                 Telefono = txtEditarTelefono.Text.Trim(),

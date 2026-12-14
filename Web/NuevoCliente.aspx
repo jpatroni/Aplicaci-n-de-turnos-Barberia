@@ -6,7 +6,7 @@
 </asp:Content>
 
 <asp:Content ID="ContenidoPrincipal" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-    <main class="reservar-pagina nuevo-cliente-pagina">
+    <div class="reservar-pagina nuevo-cliente-pagina">
         <asp:Panel runat="server" CssClass="reservar-formulario nuevo-cliente-formulario" DefaultButton="btnGuardarCliente">
             <h1>Nuevo cliente</h1>
             <p class="reservar-descripcion">Completá sus datos y creá su cuenta de cliente. Después vas a poder darle un turno.</p>
@@ -65,5 +65,5 @@
                 <asp:HyperLink runat="server" NavigateUrl="~/Recepcion.aspx" Text="Volver a Recepción" CssClass="btn btn-volver" />
             </div>
         </asp:Panel>
-    </main>
+    </div>
 </asp:Content>

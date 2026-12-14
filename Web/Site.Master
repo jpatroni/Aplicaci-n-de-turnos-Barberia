@@ -1,137 +1,92 @@
-﻿<%@ Master Language="C#" AutoEventWireup="true"
-    CodeBehind="Site.Master.cs"
-    Inherits="Aplicación_de_turnos_Barberia.Site" %>
-
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="Aplicación_de_turnos_Barberia.Site" %>
 <!DOCTYPE html>
 <html lang="es">
 <head runat="server">
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-    <title>Barbería</title>
-    <link rel="icon" type="image/png" href="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>" />
-
-    <!-- Bootstrap: estilos compartidos por todas las páginas -->
-    <link href="<%= ResolveUrl("~/Content/bootstrap.min.css") %>"
-      rel="stylesheet" />
-
-<link href="<%= ResolveUrl("~/Content/estilos.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/estilos.css")).Ticks %>"
-      rel="stylesheet" />
-
-    <!-- Espacio para contenido adicional de cada página -->
-    <asp:ContentPlaceHolder ID="head" runat="server">
-    </asp:ContentPlaceHolder>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121212" />
+    <meta name="color-scheme" content="dark" />
+    <title>BarberUP · Tu próximo turno</title>
+    <link rel="icon" type="image/jpeg" href="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" />
+    <link rel="preload" href="<%= ResolveUrl("~/Content/fonts/Manrope-variable.ttf") %>" as="font" type="font/ttf" crossorigin="anonymous" />
+    <link href="<%= ResolveUrl("~/Content/bootstrap.min.css") %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Content/estilos.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/estilos.css")).Ticks %>" rel="stylesheet" />
+    <asp:ContentPlaceHolder ID="head" runat="server" />
 </head>
+<body class="barberup-app" data-pagina="<%= System.IO.Path.GetFileName(Request.Path).ToLowerInvariant() %>" data-intro="<%= Page.IsPostBack ? "false" : "true" %>">
+    <svg class="iconos-compartidos" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="icon-inicio" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></symbol>
+        <symbol id="icon-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-13 5h3m4 0h1" /></symbol>
+        <symbol id="icon-tijera" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="m8.5 7.5 12 13m-12-4 12-13M14 12l-3-3" /></symbol>
+        <symbol id="icon-navaja" viewBox="0 0 24 24"><path d="m3 3 17 4-2 5L3 6Zm6 5 8 12a2 2 0 0 0 3-2L11 8M5 4l1 3" /></symbol>
+        <symbol id="icon-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></symbol>
+        <symbol id="icon-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+        <symbol id="icon-flecha" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+        <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
+        <symbol id="icon-telefono" viewBox="0 0 24 24"><path d="m7 3 3 5-3 2a15 15 0 0 0 7 7l2-3 5 3-1 4C10 22 2 14 3 4Z" /></symbol>
+        <symbol id="icon-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></symbol>
+        <symbol id="icon-whatsapp" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z" /><path d="m8 7 2 3-1 1a9 9 0 0 0 4 4l1-1 3 2" /></symbol>
+        <symbol id="icon-estrella" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" /></symbol>
+    </svg>
+    <a class="saltar-contenido" href="#contenidoPrincipal">Ir al contenido</a>
 
-<body>
+    <div id="bienvenidaMarca" class="bienvenida-marca" role="dialog" aria-modal="true" aria-label="Bienvenida a BarberUP" hidden>
+        <video id="videoBienvenida" muted playsinline preload="none" poster="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" data-video="<%= ResolveUrl("~/Media/barberup-intro.mp4") %>" aria-hidden="true"></video>
+        <div class="bienvenida-marca-pie"><span>Tu estilo. Tu momento.</span><button type="button" id="omitirBienvenida" class="omitir-bienvenida">Entrar a BarberUP <span aria-hidden="true">→</span></button></div>
+    </div>
+
     <form id="form1" runat="server">
-
-        <!-- Menú compartido -->
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-            <div class="container">
-
-                <a class="navbar-brand" href="<%= ResolveUrl("~/Default.aspx") %>">
-                    <img class="marca-logo" src="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>"
-                         width="48" height="48" alt="" />
-                    <span>Barbería</span>
-                </a>
-
-                <!-- En celular aparece este botón para abrir el menú -->
-                <button class="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#menuPrincipal"
-                        aria-controls="menuPrincipal"
-                        aria-expanded="false"
-                        aria-label="Abrir menú">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse" id="menuPrincipal">
-                    <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-
-                        <li class="nav-item">
-                            <a class="nav-link"
-                               href="<%= ResolveUrl("~/Default.aspx") %>">
-                                Inicio
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link"
-                               href="<%= ResolveUrl("~/Servicios.aspx") %>">
-                                Servicios
-                            </a>
-                        </li>
-
-                        <li id="menuMiCuenta" runat="server" class="nav-item" visible="false">
-                            <asp:HyperLink runat="server" NavigateUrl="~/MiCuenta.aspx" CssClass="nav-link" Text="Mi cuenta" />
-                        </li>
-                      <li id="menuIngresar" runat="server" class="nav-item">
-    <asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx"
-        CssClass="nav-link" Text="Iniciar sesión" />
-</li>
-                        <li id="menuRegistrarse" runat="server" class="nav-item">
-    <asp:HyperLink runat="server" NavigateUrl="~/RegistrateForm.aspx"
-        CssClass="nav-link boton-registro" Text="Registrarse" />
-</li>
-
-<li id="menuCerrarSesion" runat="server" class="nav-item" visible="false">
-    <asp:Button ID="btnCerrarSesion" runat="server"
-        Text="Cerrar sesión" CssClass="btn btn-outline-light"
-        CausesValidation="false" OnClick="btnCerrarSesion_Click" />
-</li>
-
-
-                        <li class="nav-item">
-                            <a class="btn btn-outline-light my-2 my-lg-0"
-                               href="<%= ResolveUrl("~/ReservarTurno.aspx") %>">
-                                Reservar turno
-                            </a>
-                        </li>
-
-                    </ul>
+        <div id="aplicacionBarberup" class="aplicacion-barberup">
+            <nav class="navbar navbar-expand-lg navbar-dark" aria-label="Navegación principal">
+                <div class="container">
+                    <a class="navbar-brand" href="<%= ResolveUrl("~/Default.aspx") %>" aria-label="BarberUP, ir al inicio">
+                        <img class="marca-logo" src="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" width="54" height="54" alt="" />
+                        <span>Barber<span class="marca-up">UP</span></span>
+                    </a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú">
+                        <svg class="icono" aria-hidden="true"><use href="#icon-menu" /></svg>
+                    </button>
+                    <div class="collapse navbar-collapse" id="menuPrincipal">
+                        <ul class="navbar-nav ms-auto align-items-lg-center">
+                            <li class="nav-item"><a class="nav-link" data-navegacion="default.aspx" href="<%= ResolveUrl("~/Default.aspx") %>">Inicio</a></li>
+                            <li class="nav-item"><a class="nav-link" data-navegacion="servicios.aspx" href="<%= ResolveUrl("~/Servicios.aspx") %>">Servicios</a></li>
+                            <li class="nav-item"><a class="nav-link" href="<%= ResolveUrl("~/Default.aspx#equipo") %>">Nuestro equipo</a></li>
+                            <li id="menuMiCuenta" runat="server" class="nav-item" visible="false"><a class="nav-link" href="<%= DestinoCuenta %>" data-navegacion="micuenta.aspx,administracion.aspx,recepcion.aspx"><%= TextoCuenta %></a></li>
+                            <li id="menuIngresar" runat="server" class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx" CssClass="nav-link" Text="Ingresar" /></li>
+                            <li id="menuRegistrarse" runat="server" class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/RegistrateForm.aspx" CssClass="nav-link" Text="Crear cuenta" /></li>
+                            <li id="menuCerrarSesion" runat="server" class="nav-item" visible="false"><asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión" CssClass="btn btn-sesion" CausesValidation="false" OnClick="btnCerrarSesion_Click" /></li>
+                            <li class="nav-item"><a class="btn btn-dorado nav-reservar" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg> Reservar turno</a></li>
+                        </ul>
+                    </div>
                 </div>
-            </div>
-        </nav>
+            </nav>
 
-        <!-- Acá se muestra el contenido de cada pantalla -->
-        <main>
-            <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server">
-            </asp:ContentPlaceHolder>
-        </main>
+            <main id="contenidoPrincipal" tabindex="-1">
+                <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server" />
+            </main>
 
-        <!-- Contacto compartido: datos de muestra, sin enlaces. -->
-        <footer class="pie-contacto" aria-labelledby="tituloContacto">
-            <div class="container pie-contacto-contenido">
-                <div>
-                    <h2 id="tituloContacto">Contacto</h2>
-                    <p>Teléfono: 11 5555-0100</p>
+            <footer class="pie-contacto" id="contacto" aria-labelledby="tituloContacto">
+                <div class="container pie-contacto-contenido">
+                    <div class="pie-marca"><a class="marca-texto" href="<%= ResolveUrl("~/Default.aspx") %>">BarberUP</a><p>Un buen corte. Un buen momento.</p><button type="button" class="reproducir-bienvenida">Ver bienvenida</button></div>
+                    <div><h2 id="tituloContacto">Contacto</h2><p><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg> 11 5555-0100</p><p class="pie-horario">Martes a sábado, de 9:00 a 21:00</p></div>
+                    <div class="pie-contacto-redes" aria-label="Redes sociales de muestra">
+                        <span class="pie-contacto-red"><svg class="icono" aria-hidden="true"><use href="#icon-whatsapp" /></svg> WhatsApp</span>
+                        <span class="pie-contacto-red"><svg class="icono" aria-hidden="true"><use href="#icon-instagram" /></svg> Instagram</span>
+                        <small>Datos de contacto de demostración.</small>
+                    </div>
                 </div>
+            </footer>
 
-                <div class="pie-contacto-redes" aria-label="Redes sociales">
-                    <span class="pie-contacto-red">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M20.5 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.7A8.5 8.5 0 1 1 20.5 11.5Z" />
-                            <path d="m8.2 7.2 1.4 2.7-1 1.1a10 10 0 0 0 4.4 4.1l1-1.1 2.8 1.3c-.3 1.4-1.1 2-2.3 1.8-4.3-.7-7.9-4.2-8.2-7.5-.1-1.1.6-2 1.9-2.4Z" />
-                        </svg>
-                        WhatsApp
-                    </span>
-                    <span class="pie-contacto-red">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">
-                            <rect x="3" y="3" width="18" height="18" rx="5" />
-                            <circle cx="12" cy="12" r="4" />
-                            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                        </svg>
-                        Instagram
-                    </span>
-                </div>
-            </div>
-        </footer>
-
+            <nav class="navegacion-inferior" aria-label="Navegación para celular">
+                <a data-navegacion="default.aspx" href="<%= ResolveUrl("~/Default.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-inicio" /></svg><span>Inicio</span></a>
+                <a data-navegacion="servicios.aspx" href="<%= ResolveUrl("~/Servicios.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-tijera" /></svg><span>Servicios</span></a>
+                <a class="navegacion-reservar" data-navegacion="reservarturno.aspx" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>"><span class="navegacion-reservar-icono"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg></span><span>Reservar</span></a>
+                <a href="<%= DestinoTurnos %>"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg><span>Turnos</span></a>
+                <a data-navegacion="micuenta.aspx,ingresar.aspx,registrateform.aspx,administracion.aspx,recepcion.aspx" href="<%= DestinoCuenta %>"><svg class="icono" aria-hidden="true"><use href="#icon-usuario" /></svg><span>Cuenta</span></a>
+            </nav>
+        </div>
     </form>
-
-    <!-- JavaScript de Bootstrap: permite desplegar el menú -->
     <script src="<%= ResolveUrl("~/Scripts/bootstrap.bundle.min.js") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/barberup.js") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/barberup.js")).Ticks %>" defer></script>
 </body>
 </html>

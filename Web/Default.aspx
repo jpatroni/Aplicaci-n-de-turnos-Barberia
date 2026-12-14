@@ -1,132 +1,77 @@
-﻿<%@ Page Title="Inicio" Language="C#"
-    MasterPageFile="~/Site.Master"
-    AutoEventWireup="true"
-    CodeBehind="Default.aspx.cs"
-    Inherits="Aplicación_de_turnos_Barberia.WebForm1" %>
-
-<asp:Content ID="Content1"
-    ContentPlaceHolderID="head"
-    runat="server">
+﻿<%@ Page Title="Inicio" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.WebForm1" %>
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="<%= ResolveUrl("~/Content/inicio.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/inicio.css")).Ticks %>" rel="stylesheet" />
 </asp:Content>
+<asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
+    <div class="container inicio-pagina">
+        <header class="inicio-bienvenida">
+            <div><h1><%: Saludo %></h1><p>Elegí tu próximo turno. El resto, dejalo en nuestras manos.</p></div>
+            <span class="inicio-horario"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg> Martes a sábado · 9 a 21 h</span>
+        </header>
+        <asp:Label ID="lblAvisoInicio" runat="server" CssClass="inicio-aviso" role="status" />
 
-<asp:Content ID="Content2"
-    ContentPlaceHolderID="ContentPlaceHolder1"
-    runat="server">
-
-    <!-- PORTADA -->
-    <section class="portada">
-        <div class="container">
-
-            <p class="text-uppercase">
-                Barbería · Estilo y cuidado
-            </p>
-
-            <h1>
-                Tu estilo, en
-                <span>buenas manos</span>
-            </h1>
-
-            <p>
-                Cortes clásicos, estilos actuales y atención personalizada.
-                Conocé nuestro equipo y encontrá tu próximo estilo.
-            </p>
-
-            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
-                <a href="ReservarTurno.aspx" class="btn btn-dorado">
-                    Reservar turno
-                </a>
-
-                <a href="Servicios.aspx" class="btn btn-borde">
-                    Ver servicios
-                </a>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- PRESENTACIÓN -->
-    <section class="seccion">
-        <div class="container text-center">
-
-            <p class="etiqueta">Nuestra barbería</p>
-
-            <h2 class="seccion-titulo">
-                Un espacio para renovar tu estilo
-            </h2>
-
-            <p class="mx-auto" style="max-width: 700px;">
-                Combinamos el oficio de la barbería tradicional con
-                técnicas actuales. Te acompañamos para elegir un corte
-                que se adapte a vos.
-            </p>
-
-        </div>
-    </section>
-
-    <!-- EQUIPO -->
-    <section class="seccion equipo" id="equipo">
-        <div class="container">
-
-            <div class="text-center mb-5">
-                <p class="etiqueta">El equipo</p>
-
-                <h2 class="seccion-titulo">
-                    Elegí a tu especialista
-                </h2>
-
-                <p class="equipo-descripcion">
-                    Conocé a nuestros profesionales.
-                    Encontrá el estilo que va con vos.
-                </p>
-            </div>
-                       
-                 <!-- Esta en html por el momento pero tiene que salir de la BD -->
-                
-<div class="row g-4">
-
-    <asp:Repeater ID="rptBarberos" runat="server">
-        <ItemTemplate>
-
-            <div class="col-12 col-md-6 col-lg-3">
-
-                <article class="tarjeta-barbero">
-
-                    <img
-                        src='<%# ObtenerFotoLocal(Eval("FotoUrl")) %>'
-                        alt="Foto del barbero"
-                        loading="lazy"
-                        onerror="this.onerror=null;this.src='/Imagenes/Barberos/sin-foto.png';" />
-
-                    <h3>
-                        <%# Eval("Nombre") %>
-                        <%# Eval("Apellido") %>
-                    </h3>
-
-                    <p class="especialidad">
-                        <%# Eval("Especialidad") %>
-                    </p>
-
-                    <p>
-                        <%# Eval("Descripcion") %>
-                    </p>
-
-                    <a href='<%# "ReservarTurno.aspx?idBarbero=" + Eval("Id") %>'
-                       class="btn btn-borde">
+            <section class="inicio-reserva" aria-labelledby="tituloReservaInicio">
+                <div class="inicio-reserva-texto">
+                    <h2 id="tituloReservaInicio">Un buen corte.<br />Un momento para vos.</h2>
+                    <p>Tu servicio, tu barbero y un horario que te quede bien.</p>
+                    <a class="btn btn-dorado inicio-accion" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>">
+                        <svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg>
                         Reservar turno
+                        <svg class="icono inicio-flecha" aria-hidden="true"><use href="#icon-flecha" /></svg>
                     </a>
-
-                </article>
-
-            </div>
-
-        </ItemTemplate>
-    </asp:Repeater>
-
-</div>
-     
                 </div>
-                    
-     
-    </section>
+                <img class="inicio-emblema" src="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" alt="Emblema de BarberUP" width="250" height="250" />
+            </section>
 
+        <section class="inicio-seccion inicio-servicios-seccion" aria-labelledby="tituloServiciosInicio">
+            <div class="inicio-seccion-cabecera"><div><h2 id="tituloServiciosInicio">Nuestros servicios</h2><p>Encontrá el cuidado que va con vos.</p></div><a class="inicio-enlace" href="<%= ResolveUrl("~/Servicios.aspx") %>">Ver todos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a></div>
+            <div class="inicio-servicios">
+                <asp:Repeater ID="rptInicioServicios" runat="server" OnItemCommand="rptInicioServicios_ItemCommand">
+                    <ItemTemplate>
+                        <article class="inicio-servicio">
+                            <div class="inicio-servicio-imagen"><img src='<%# ObtenerImagenServicio(Eval("Nombre")) %>' alt="" width="160" height="190" loading="lazy" /><span class="inicio-servicio-icono"><svg class="icono" aria-hidden="true"><use href='<%# ObtenerIconoServicio(Eval("Nombre")) %>' /></svg></span></div>
+                            <div class="inicio-servicio-contenido"><h3><%#: Eval("Nombre") %></h3><p class="inicio-servicio-duracion">Duración estimada: <%#: Eval("DuracionMinutos") %> min</p><p class="inicio-servicio-precio"><%#: FormatearPrecio(Eval("Precio")) %></p><asp:Button runat="server" Text="Elegir servicio" CssClass="inicio-elegir-servicio" CausesValidation="false" CommandName="Reservar" CommandArgument='<%# Eval("Id") %>' /></div>
+                        </article>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </div>
+            <asp:Panel ID="pnlSinServiciosInicio" runat="server" Visible="false" CssClass="inicio-vacio"><p>Los servicios estarán disponibles pronto. Consultá con Recepción para tu próxima visita.</p></asp:Panel>
+        </section>
+
+        <section class="inicio-seccion" id="equipo" aria-labelledby="tituloEquipoInicio">
+            <div class="inicio-seccion-cabecera"><div><h2 id="tituloEquipoInicio">Elegí tu barbero</h2><p>Conocé a quienes cuidan tu estilo.</p></div><span class="inicio-equipo-nota"><svg class="icono" aria-hidden="true"><use href="#icon-tijera" /></svg> El oficio está en los detalles</span></div>
+            <div class="inicio-barberos">
+                <asp:Repeater ID="rptBarberos" runat="server">
+                    <ItemTemplate>
+                        <article class="inicio-barbero">
+                            <img src='<%# ObtenerFotoLocal(Eval("FotoUrl")) %>' data-fallback='<%# ResolveUrl("~/Imagenes/Barberos/sin-foto.png") %>' onerror="this.onerror=null;this.src=this.dataset.fallback;" alt='<%#: "Foto de " + Eval("Nombre") + " " + Eval("Apellido") %>' loading="lazy" width="92" height="92" />
+                            <h3><%#: Eval("Nombre") %> <%#: Eval("Apellido") %></h3>
+                            <p><%#: Eval("Especialidad") %></p>
+                            <a class="inicio-barbero-enlace" href='<%# ResolveUrl("~/ReservarTurno.aspx") + "?idBarbero=" + Eval("Id") %>'>Ver horarios <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
+                        </article>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </div>
+            <asp:Panel ID="pnlSinBarberosInicio" runat="server" Visible="false" CssClass="inicio-vacio"><p>Estamos preparando la agenda del equipo. Volvé a consultar en unos instantes.</p></asp:Panel>
+        </section>
+
+            <aside class="inicio-proxima" aria-labelledby="tituloProximaVisita">
+                <div class="inicio-proxima-titulo"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg><h2 id="tituloProximaVisita">Tu próxima visita</h2></div>
+                <asp:Panel ID="pnlProximoTurno" runat="server" Visible="false">
+                    <span class="inicio-confirmado">Confirmado</span>
+                    <h3><asp:Literal ID="litProximoServicio" runat="server" Mode="Encode" /></h3>
+                    <p class="inicio-proxima-fecha"><asp:Literal ID="litProximaFecha" runat="server" Mode="Encode" /></p>
+                    <p class="inicio-proxima-hora"><asp:Literal ID="litProximaHora" runat="server" Mode="Encode" /> <span>hs</span></p>
+                    <p class="inicio-proxima-barbero">Con <asp:Literal ID="litProximoBarbero" runat="server" Mode="Encode" /></p>
+                    <a class="inicio-enlace" href="<%= ResolveUrl("~/MiCuenta.aspx#mis-turnos") %>">Ver mis turnos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
+                </asp:Panel>
+                <asp:Panel ID="pnlSinTurno" runat="server" CssClass="inicio-sin-turno">
+                    <p class="inicio-proxima-vacio-titulo">Hacete un lugar en la agenda.</p>
+                    <p>Desde tu cuenta podés consultar tus reservas y el historial de tus visitas.</p>
+                    <a class="inicio-enlace" href="<%= UrlCuenta %>">Ir a mi cuenta <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
+                </asp:Panel>
+            </aside>
+
+        <section class="inicio-ayuda"><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg><div><h2>¿Necesitás cambiar tu turno?</h2><p>Recepción te ayuda con las cancelaciones y reprogramaciones.</p></div><span>11 5555-0100</span></section>
+    </div>
 </asp:Content>

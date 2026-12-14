@@ -1,9 +1,9 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="AgendaRecepcion.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.AgendaRecepcion" %>
+﻿<%@ Page Title="Agenda de Recepción" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="AgendaRecepcion.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.AgendaRecepcion" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-<div class="container m-t4">
+<div class="container mt-4">
     <h1>Agenda Recepción</h1>
     <p>Consulta los turnos de la barbería</p>
 
@@ -12,7 +12,13 @@
            SelectionMode="Day"
            FirstDayOfWeek="Monday"
            DayNameFormat="Shortest"
-           CssClass="mb-3" />
+           CssClass="mb-3 agenda-calendario">
+           <TitleStyle CssClass="agenda-calendario-titulo" />
+           <DayHeaderStyle CssClass="agenda-calendario-dias" />
+           <SelectedDayStyle CssClass="agenda-dia-elegido" />
+           <TodayDayStyle CssClass="agenda-dia-hoy" />
+           <OtherMonthDayStyle CssClass="agenda-otro-mes" />
+       </asp:Calendar>
 
 
     </div>
@@ -32,7 +38,7 @@
     DefaultButton="btnBuscarTurno">
         <asp:TextBox ID="txtBuscarTurno" runat="server"
             MaxLength="100"
-            CssClass="from-control"
+            CssClass="form-control"
             placeholder="Buscar turno por nombre o apellido del cliente"
             aria-label="Buscar turno por cliente" />
 
@@ -94,7 +100,7 @@ CommandArgument='<%# Eval("Id") %>'
     CssClass="d-block mt-3" />
 
     <asp:Panel ID="pnlReprogramacion" runat="server"
-        Visible="false" CssClass ="mt-3">
+        Visible="false" CssClass ="mt-3 agenda-edicion">
 
         <h2>Reprogramar turno</h2>
 
@@ -103,14 +109,14 @@ CommandArgument='<%# Eval("Id") %>'
             Text="Nueva fecha" />
 
         <asp:TextBox ID="txtNuevaFecha" runat="server"
-            TextMode="Date" CssClass ="from-control mb-3" />
+            TextMode="Date" CssClass ="form-control mb-3" />
 
         <asp:Label runat ="server"
             AssociatedControlID="ddlNuevoHorario"
             Text="Nuevo Horario" />
 
         <asp:DropDownList ID="ddlNuevoHorario" runat="server"
-            CssClass="from-select mb-3">
+            CssClass="form-select mb-3">
             <asp:ListItem Text="Selecioná un horario" Value=""  />
 
         </asp:DropDownList>

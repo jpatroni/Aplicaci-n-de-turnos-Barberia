@@ -7,7 +7,8 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
 
      <div class="container mt-4">
-     <h1>Recepcion</h1>
+     <h1>Recepción</h1>
+     <p class="text-muted">Clientes, reservas y atención. Todo listo para organizar el día.</p>
 
          <div class="mb-3">
              <asp:HyperLink runat="server" 
@@ -58,10 +59,10 @@
              <div class="mb-3">
                  <asp:Label runat="server" 
                      AssociatedControlID="txtEditarNombre" Text="Nombre"
-                     CssClass="from-label" />
+                     CssClass="form-label" />
 
                  <asp:TextBox ID="txtEditarNombre" runat ="server" MaxLength="100" 
-                     CssClass="from-control" />
+                     CssClass="form-control" />
 
 
 
@@ -69,23 +70,23 @@
             
              <div class="mb-3">
                  <asp:Label runat="server" AssociatedControlID="txtEditarApellido"
-                     Text="Apellido" CssClass="from-label" />
-                   <asp:TextBox ID="txtEditarApellido" runat="server" MaxLength="100" CssClass="from-control" />
+                     Text="Apellido" CssClass="form-label" />
+                   <asp:TextBox ID="txtEditarApellido" runat="server" MaxLength="100" CssClass="form-control" />
                  </div>
 
              <div class="mb-3">
                  <asp:Label runat="server" AssociatedControlID="txtEditarTelefono"
-                     Text="Telefono" CssClass="from-label" />
+                     Text="Telefono" CssClass="form-label" />
                  <asp:TextBox ID="txtEditarTelefono" runat="server"
-                     TextMode="Phone" MaxLength="30" CssClass="from-control" />
+                     TextMode="Phone" MaxLength="30" CssClass="form-control" />
 
                 </div>
 
              <div class ="mb-3">
                  <asp:Label runat="server" AssociatedControlID="txtEditarEmail"
-                     Text="Email de contacto" CssClass="from-label" />
+                     Text="Email de contacto" CssClass="form-label" />
                  <asp:TextBox ID="txtEditarEmail" runat="server"
-                     TextMode="Email" MaxLength="254" CssClass="from-control" />
+                     TextMode="Email" MaxLength="254" CssClass="form-control" />
 
              </div>
 

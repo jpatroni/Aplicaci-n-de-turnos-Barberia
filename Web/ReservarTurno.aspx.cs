@@ -27,6 +27,7 @@ namespace Aplicación_de_turnos_Barberia
                 || !(Session["PerfilUsuario"] is PerfilUsuario perfil)
                 || perfil != PerfilUsuario.Cliente))
             {
+                GuardarBarberoSolicitado();
                 Response.Redirect("~/Ingresar.aspx");
                 return;
             }
@@ -85,6 +86,25 @@ namespace Aplicación_de_turnos_Barberia
             CargarServicios();
             if (!EsReservaDeRecepcion())
                 AplicarPreseleccion();
+            AplicarBarberoPreseleccionado();
+        }
+
+        // Conserva la elección del Inicio mientras el cliente ingresa a su cuenta.
+        private void GuardarBarberoSolicitado()
+        {
+            int id;
+            if (int.TryParse(Request.QueryString["idBarbero"], out id) && id > 0)
+                Session["IdBarbero"] = id;
+        }
+
+        private void AplicarBarberoPreseleccionado()
+        {
+            string id = Request.QueryString["idBarbero"]
+                ?? Convert.ToString(Session["IdBarbero"], CultureInfo.InvariantCulture);
+            Session.Remove("IdBarbero");
+            ListItem item = ddlBarbero.Items.FindByValue(id);
+            if (!string.IsNullOrEmpty(id) && item != null)
+                ddlBarbero.SelectedValue = id;
         }
 
         private void CargarClientesRecepcion()

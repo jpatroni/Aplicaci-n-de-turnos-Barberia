@@ -1,15 +1,15 @@
 ﻿/* Apariencia general de la página. */
 .reservar-pagina {
-    background-color: #17130e;
-    color: #ebe1d8;
+    background-color: var(--fondo);
+    color: var(--texto);
     min-height: 85vh;
     padding: 64px 24px;
 }
 
 /* Formulario principal. */
 .reservar-formulario {
-    background-color: #231f19;
-    border: 1px solid #514638;
+    background: var(--superficie);
+    border: 1px solid #474237;
     border-radius: 12px;
     padding: 40px;
     width: 100%;
@@ -19,15 +19,15 @@
 
     /* Título. */
     .reservar-formulario h1 {
-        color: #ffcf8b;
-        font-family: Georgia, serif;
+        color: var(--dorado-claro);
+        font-family: "Manrope", "Segoe UI", sans-serif;
         font-size: 38px;
         margin-bottom: 12px;
     }
 
 /* Texto introductorio. */
 .reservar-descripcion {
-    color: #c8bbae;
+    color: #aaa;
     margin-bottom: 32px;
 }
 
@@ -39,16 +39,16 @@
     /* Etiquetas de los campos. */
     .reservar-campo label {
         display: block;
-        color: #ffcf8b;
+        color: var(--dorado-claro);
         font-weight: 600;
         margin-bottom: 8px;
     }
 
 /* Campos de selección y fecha. */
 .reservar-formulario .form-control {
-    background-color: #17130e;
-    color: #ebe1d8;
-    border: 1px solid #817567;
+    background-color: var(--fondo);
+    color: var(--texto);
+    border: 1px solid #575757;
     padding: 12px 14px;
     border-radius: 6px;
     width: 100%;
@@ -56,22 +56,22 @@
 
     /* Cuando se selecciona un campo. */
     .reservar-formulario .form-control:focus {
-        background-color: #17130e;
-        color: #ebe1d8;
-        border-color: #e5b268;
+        background-color: var(--fondo);
+        color: var(--texto);
+        border-color: var(--dorado);
         box-shadow: 0 0 0 3px rgb(229 178 104 / 20%);
     }
 
 /* Opciones de los desplegables. */
 .reservar-formulario select option {
-    background-color: #231f19;
-    color: #ebe1d8;
+    background-color: var(--superficie);
+    color: var(--texto);
 }
 
 /* Mensajes del sistema. */
 .reservar-mensaje {
     display: block;
-    color: #ffcf8b;
+    color: var(--dorado-claro);
     margin-top: 12px;
 }
 
@@ -85,31 +85,31 @@
 
 /* Botón confirmar. */
 .btn-confirmar {
-    background-color: #e5b268;
-    border: 1px solid #e5b268;
+    background-color: var(--dorado);
+    border: 1px solid var(--dorado);
     color: #291800;
     font-weight: 700;
     padding: 12px 24px;
 }
 
     .btn-confirmar:hover {
-        background-color: #ffcf8b;
-        border-color: #ffcf8b;
+        background-color: var(--dorado-claro);
+        border-color: var(--dorado-claro);
         color: #291800;
     }
 
 /* Botón volver. */
 .btn-volver {
     background-color: transparent;
-    border: 1px solid #817567;
-    color: #ebe1d8;
+    border: 1px solid #575757;
+    color: var(--texto);
     padding: 12px 24px;
 }
 
     .btn-volver:hover {
-        background-color: #514638;
-        border-color: #e5b268;
-        color: #ffcf8b;
+        background-color: #474237;
+        border-color: var(--dorado);
+        color: var(--dorado-claro);
     }
 
 /* Adaptación a celulares. */
@@ -138,7 +138,7 @@
 
 .reservar-ayuda {
     display: block;
-    color: #c8bbae;
+    color: #aaa;
     margin-top: 8px;
 }
 
@@ -156,8 +156,8 @@
     z-index: 20;
     max-height: 260px;
     overflow-y: auto;
-    background: #231f19;
-    border: 1px solid #e5b268;
+    background: var(--superficie);
+    border: 1px solid var(--dorado);
     border-radius: 0 0 6px 6px;
     box-shadow: 0 8px 20px rgb(0 0 0 / 30%);
 }
@@ -166,20 +166,27 @@
     width: 100%;
     padding: 12px 14px;
     border: 0;
-    border-bottom: 1px solid #514638;
+    border-bottom: 1px solid #474237;
     background: transparent;
-    color: #ebe1d8;
+    color: var(--texto);
     text-align: left;
     cursor: pointer;
 }
 .clientes-sugerencias button:hover,
 .clientes-sugerencias button:focus,
 .clientes-sugerencias button[aria-selected="true"] {
-    background: #e5b268;
-    color: #17130e;
+    background: var(--dorado);
+    color: var(--fondo);
 }
 
 .reservar-formulario .btn:disabled {
     opacity: .55;
     cursor: not-allowed;
 }
+.reservar-formulario { max-width: 740px; border-color: #51462d; border-radius: 20px; padding: 36px; }
+.reservar-formulario h1 { color: var(--texto); font-size: 36px; margin-bottom: 12px; }
+.reservar-formulario .btn-confirmar { background: linear-gradient(110deg, var(--dorado-oscuro), var(--dorado-claro)); }
+.reservar-descripcion { color: #aaa; font-size: 13px; margin-bottom: 30px; }
+.reservar-campo { margin-bottom: 24px; }
+.reservar-ayuda { font-size: 11px; }
+@media (max-width: 600px) { .reservar-pagina { padding: 24px 18px; } .reservar-formulario { padding: 26px 22px; } .reservar-formulario h1 { font-size: 29px; } }

@@ -24,13 +24,47 @@ namespace Datos
         {
             return ConsultarServicios(false);
         }
+        public List<Servicio> ListarPorBarberia(int barberiaId)
+        {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
+            const string sql = @"
+        SELECT Id, BarberiaId, Nombre, Precio,
+               DuracionMinutos, Activo
+        FROM dbo.Servicios
+        WHERE BarberiaId = @BarberiaId
+        ORDER BY Nombre, Id;";
+
+            var servicios = new List<Servicio>();
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = barberiaId;
+
+                conexion.Open();
+
+                using (var lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                    {
+                        servicios.Add(LeerServicio(lector));
+                    }
+                }
+            }
+
+            return servicios;
+        }
+
 
         // Comparte la consulta y la lectura entre los dos listados.
         private List<Servicio> ConsultarServicios(bool soloActivos)
         {
             // La consulta que enviaremos a SQL Server.
             const string sql = @"
-                SELECT Id, Nombre, Precio, DuracionMinutos, Activo
+                SELECT Id, BarberiaId, Nombre, Precio, DuracionMinutos, Activo
                 FROM dbo.Servicios
                 WHERE @SoloActivos = 0 OR Activo = 1
                 ORDER BY Nombre, Id;";
@@ -60,7 +94,7 @@ namespace Datos
         public Servicio BuscarPorId(int id)
         {
             const string sql = @"
-                SELECT Id, Nombre, Precio, DuracionMinutos, Activo
+                SELECT Id, BarberiaId, Nombre, Precio, DuracionMinutos, Activo
                 FROM dbo.Servicios
                 WHERE Id = @Id;";
 
@@ -75,20 +109,62 @@ namespace Datos
             }
         }
 
+        public Servicio BuscarPorId(int id, int barberiaId)
+        {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
+            const string sql = @"
+        SELECT Id, BarberiaId, Nombre, Precio,
+               DuracionMinutos, Activo
+        FROM dbo.Servicios
+        WHERE Id = @Id
+          AND BarberiaId = @BarberiaId;";
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add(
+                    "@Id", SqlDbType.Int).Value = id;
+
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = barberiaId;
+
+                conexion.Open();
+
+                using (var lector = comando.ExecuteReader())
+                {
+                    return lector.Read() ? LeerServicio(lector) : null;
+                }
+            }
+        }
+
         // ALTA: registra un servicio.
         public bool Alta(Servicio servicio)
         {
             ValidarServicio(servicio);
 
+            if (servicio.BarberiaId <= 0)
+                throw new ArgumentException(
+                    "El servicio debe tener una barbería.",
+                    nameof(servicio));
+
             const string sql = @"
-                INSERT INTO dbo.Servicios (Nombre, Precio, DuracionMinutos, Activo)
-                VALUES (@Nombre, @Precio, @DuracionMinutos, 1);";
+        INSERT INTO dbo.Servicios
+            (BarberiaId, Nombre, Precio, DuracionMinutos, Activo)
+        VALUES
+            (@BarberiaId, @Nombre, @Precio, @DuracionMinutos, 1);";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
                 AgregarParametrosServicio(comando, servicio);
+
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = servicio.BarberiaId;
+
                 conexion.Open();
+
                 return comando.ExecuteNonQuery() == 1;
             }
         }
@@ -98,66 +174,99 @@ namespace Datos
         {
             ValidarServicio(servicio);
 
+            if (servicio.BarberiaId <= 0)
+                throw new ArgumentException(
+                    "El servicio debe tener una barbería.",
+                    nameof(servicio));
+
             const string sql = @"
-                UPDATE dbo.Servicios
-                SET Nombre = @Nombre, Precio = @Precio,
-                    DuracionMinutos = @DuracionMinutos
-                WHERE Id = @Id;";
+        UPDATE dbo.Servicios
+        SET Nombre = @Nombre,
+            Precio = @Precio,
+            DuracionMinutos = @DuracionMinutos
+        WHERE Id = @Id
+          AND BarberiaId = @BarberiaId;";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
                 AgregarParametrosServicio(comando, servicio);
-                comando.Parameters.Add("@Id", SqlDbType.Int).Value = servicio.Id;
+
+                comando.Parameters.Add(
+                    "@Id", SqlDbType.Int).Value = servicio.Id;
+
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = servicio.BarberiaId;
+
                 conexion.Open();
+
                 return comando.ExecuteNonQuery() == 1;
             }
         }
 
         // Baja lógica: desactiva un servicio.
-        public bool Baja(int id)
+        public bool Baja(int id, int barberiaId)
         {
-            return CambiarEstado(id, false);
+            return CambiarEstado(id, false, barberiaId);
         }
 
-        public bool Reactivar(int id)
+        public bool Reactivar(int id, int barberiaId)
         {
-            return CambiarEstado(id, true);
+            return CambiarEstado(id, true, barberiaId);
         }
 
         // Borra únicamente servicios inactivos que nunca fueron usados en turnos.
         // La condición se comprueba en el mismo DELETE, no solo en la pantalla.
-        public bool EliminarDefinitivamente(int id)
+        public bool EliminarDefinitivamente(int id, int barberiaId)
         {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
             const string sql = @"
-                DELETE FROM dbo.Servicios
-                WHERE Id = @Id AND Activo = 0
-                  AND NOT EXISTS (
-                      SELECT 1 FROM dbo.Turnos WHERE ServicioId = @Id
-                  );";
+        DELETE FROM dbo.Servicios
+        WHERE Id = @Id
+          AND BarberiaId = @BarberiaId
+          AND Activo = 0
+          AND NOT EXISTS (
+              SELECT 1
+              FROM dbo.Turnos
+              WHERE ServicioId = @Id
+          );";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
-                comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                comando.Parameters.Add(
+                    "@Id", SqlDbType.Int).Value = id;
+
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = barberiaId;
+
                 conexion.Open();
+
                 return comando.ExecuteNonQuery() == 1;
             }
         }
 
         // Conserva el registro y sus relaciones con los turnos históricos.
-        private bool CambiarEstado(int id, bool activo)
+        private bool CambiarEstado(int id, bool activo, int barberiaId)
         {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
             const string sql = @"
                 UPDATE dbo.Servicios
                 SET Activo = @Activo
-                WHERE Id = @Id AND Activo <> @Activo;";
+                WHERE Id = @Id
+                  AND BarberiaId = @BarberiaId
+                  AND Activo <> @Activo;";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
                 comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
                 comando.Parameters.Add("@Activo", SqlDbType.Bit).Value = activo;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 conexion.Open();
                 return comando.ExecuteNonQuery() == 1;
             }
@@ -165,18 +274,33 @@ namespace Datos
 
         // Comprueba si existe un servicio con el mismo nombre.
         // Al modificar, excluye la propia ficha; también revisa los inactivos.
-        public bool ExisteServicio(string nombre, int idExcluir = 0)
+        public bool ExisteServicio(
+        string nombre, int idExcluir, int barberiaId)
         {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
             const string sql = @"
-                SELECT COUNT(*) FROM dbo.Servicios
-                WHERE LTRIM(RTRIM(Nombre)) = @Nombre AND Id <> @IdExcluir;";
+        SELECT COUNT(*)
+        FROM dbo.Servicios
+        WHERE BarberiaId = @BarberiaId
+          AND LTRIM(RTRIM(Nombre)) = @Nombre
+          AND Id <> @IdExcluir;";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
-                comando.Parameters.Add("@Nombre", SqlDbType.NVarChar, 100).Value = nombre.Trim();
-                comando.Parameters.Add("@IdExcluir", SqlDbType.Int).Value = idExcluir;
+                comando.Parameters.Add(
+                    "@Nombre", SqlDbType.NVarChar, 100).Value = nombre.Trim();
+
+                comando.Parameters.Add(
+                    "@IdExcluir", SqlDbType.Int).Value = idExcluir;
+
+                comando.Parameters.Add(
+                    "@BarberiaId", SqlDbType.Int).Value = barberiaId;
+
                 conexion.Open();
+
                 return (int)comando.ExecuteScalar() > 0;
             }
         }
@@ -206,6 +330,7 @@ namespace Datos
             return new Servicio
             {
                 Id = (int)lector["Id"],
+                BarberiaId = (int)lector["BarberiaId"],
                 Nombre = (string)lector["Nombre"],
                 Precio = (decimal)lector["Precio"],
                 DuracionMinutos = (int)lector["DuracionMinutos"],

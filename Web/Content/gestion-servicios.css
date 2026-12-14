@@ -23,34 +23,34 @@
 }
 
 .gestion-servicios-formulario {
-    background-color: white;
-    border: 1px solid #d3c4b3;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
     border-radius: 12px;
     padding: 24px;
 }
 
 .gestion-servicios .form-text {
     display: block;
-    color: #655849;
+    color: #b5b5b5;
     margin-top: 6px;
 }
 
 .gestion-servicios input[readonly] {
-    background-color: #f0ece5;
+    background-color: #262626;
 }
 
 .gestion-servicios .table a {
-    color: #674300;
+    color: var(--dorado-claro);
     text-underline-offset: 3px;
 }
 
 .gestion-servicios .table a:focus-visible {
-    outline: 2px solid #674300;
+    outline: 2px solid var(--dorado-claro);
     outline-offset: 3px;
 }
 
 .gestion-servicios .table a.servicio-eliminar {
-    color: #a02622;
+    color: #ffb4ab;
 }
 
 @media (max-width: 575px) {

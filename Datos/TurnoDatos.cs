@@ -1,7 +1,6 @@
 ﻿using Dominio;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using Datos.Infraestructura;
@@ -15,10 +14,7 @@ namespace Datos
         {
             List<DateTime> horarios = new List<DateTime>();
 
-            string cadena = ConfigurationManager
-                .ConnectionStrings["BarberiaDB"].ConnectionString;
-
-            using (SqlConnection conexion = new SqlConnection(cadena))
+            using (SqlConnection conexion = ConexionDatos.CrearConexion())
             {
                 string consulta = @"
                     SELECT FechaHora
@@ -71,10 +67,7 @@ namespace Datos
             List<Tuple<DateTime, int>> ocupados =
                 new List<Tuple<DateTime, int>>();
 
-            string cadena = ConfigurationManager
-                .ConnectionStrings["BarberiaDB"].ConnectionString;
-
-            using (SqlConnection conexion = new SqlConnection(cadena))
+            using (SqlConnection conexion = ConexionDatos.CrearConexion())
             {
                 string consulta = @"
             SELECT t.FechaHora, s.DuracionMinutos
@@ -247,10 +240,7 @@ namespace Datos
         {
             List<Turno> turnos = new List<Turno>();
 
-            string cadena = ConfigurationManager
-                .ConnectionStrings["BarberiaDB"].ConnectionString;
-
-            using (SqlConnection conexion = new SqlConnection(cadena))
+            using (SqlConnection conexion = ConexionDatos.CrearConexion())
             {
                 string consulta = @"
             SELECT
@@ -380,10 +370,7 @@ namespace Datos
 
         public bool CancelarTurno(int turnoId)
         {
-            string cadena = ConfigurationManager
-                .ConnectionStrings["BarberiaDB"].ConnectionString;
-
-            using (SqlConnection conexion = new SqlConnection(cadena))
+            using (SqlConnection conexion = ConexionDatos.CrearConexion())
             {
                 string consulta = @"
             UPDATE dbo.Turnos

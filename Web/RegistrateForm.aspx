@@ -1,13 +1,14 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="RegistrateForm.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.RegistrateForm" UnobtrusiveValidationMode="None" %>
+﻿<%@ Page Title="Crear cuenta" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="RegistrateForm.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.RegistrateForm" UnobtrusiveValidationMode="None" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
 
-    <asp:Panel runat="server" DefaultButton="btnRegistrar" CssClass="container py-4"><div class="row justify-content-center">
+    <asp:Panel runat="server" DefaultButton="btnRegistrar" CssClass="container py-4 registro-pagina"><div class="row justify-content-center">
 
         <div class="col-12 col-md-8 col-lg-5">
-            <h1>Registrate</h1>
+            <h1>Creá tu cuenta.</h1>
+            <p class="text-muted mb-4">Tu próxima visita, a un turno de distancia.</p>
 
             <div class="form-field">
                 <label for="<%= txtNombre.ClientID %>" class="form-label">Nombre</label>
@@ -129,7 +130,7 @@
                 <asp:Button
                     ID="btnRegistrar"
                     runat="server"
-                    Text="Registrar" ValidationGroup="Registro"
+                    Text="Crear cuenta" ValidationGroup="Registro"
                     CssClass="btn btn-primary"
                     OnClick="btnRegistrar_Click" />
 

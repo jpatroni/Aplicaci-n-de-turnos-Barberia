@@ -10,8 +10,9 @@ namespace Dominio
             {
             Cliente = 1,
                 Administrador = 2,
-                Recepcionista = 3
+                Recepcionista = 3,
+            TotalManager = 4
 
-        }
+    }
     
 }

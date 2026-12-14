@@ -1,89 +1,35 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master"
-    AutoEventWireup="true" CodeBehind="Ingresar.aspx.cs"
-    Inherits="Aplicación_de_turnos_Barberia.Ingresar" %>
-
+﻿<%@ Page Title="Ingresar" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Ingresar.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.Ingresar" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <link href="<%= ResolveUrl("~/Content/login.css") %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Content/login.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/login.css")).Ticks %>" rel="stylesheet" />
 </asp:Content>
-
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <div class="login-pagina">
-      <div class="login-distribucion">
-          <aside class="login-presentacion">
-    <h2>Tu lugar, cuando lo necesitás</h2>
-    <p>Elegí tu servicio, reservá tu turno y disfrutá tu próxima visita.</p>
-</aside>
-
-  <div class="login-formulario">
-
-                <h2 class="text-center mb-4">Ingresar con Usuario</h2>
-
-                <!-- Correo electrónico -->
+        <div class="login-distribucion">
+            <aside class="login-presentacion">
+                <img class="login-marca" src="<%= ResolveUrl("~/Imagenes/barberup-marca.jpg") %>" width="340" height="340" alt="BarberUP" />
+                <h2>Tu estilo merece<br />su propio momento.</h2>
+                <p>Elegí tu servicio, encontrá a tu barbero y hacete un lugar en la agenda.</p>
+                <span class="login-presentacion-detalle"><svg class="icono" aria-hidden="true"><use href="#icon-tijera" /></svg> El oficio de siempre. A tu ritmo.</span>
+            </aside>
+            <asp:Panel runat="server" CssClass="login-formulario" DefaultButton="btnIngresar">
+                <span class="login-icono"><svg class="icono" aria-hidden="true"><use href="#icon-usuario" /></svg></span>
+                <h1>Qué bueno verte.</h1>
+                <p class="login-descripcion">Ingresá para reservar y consultar tus turnos.</p>
+                <div class="mb-4">
+                    <asp:Label ID="lblEmail" runat="server" Text="Correo electrónico" AssociatedControlID="txtEmail" CssClass="form-label" />
+                    <asp:TextBox ID="txtEmail" runat="server" TextMode="Email" CssClass="form-control" autocomplete="username" placeholder="tu@email.com" />
+                </div>
                 <div class="mb-3">
-                    <asp:Label
-                        ID="lblEmail"
-                        runat="server"
-                        Text="Correo electrónico"
-                        AssociatedControlID="txtEmail" />
-
-                    <asp:TextBox
-                        ID="txtEmail"
-                        runat="server"
-                        TextMode="Email"
-                        CssClass="form-control" />
+                    <asp:Label ID="lblPassword" runat="server" Text="Contraseña" AssociatedControlID="txtPassword" CssClass="form-label" />
+                    <div class="login-clave"><asp:TextBox ID="txtPassword" runat="server" TextMode="Password" CssClass="form-control" autocomplete="current-password" placeholder="Tu contraseña" /><button type="button" data-ver-clave aria-controls="<%= txtPassword.ClientID %>" aria-pressed="false">Mostrar</button></div>
+                    <small class="form-text">Usá la contraseña que elegiste al registrarte.</small>
                 </div>
-
-                <!-- Contraseña -->
-                <div class="mb-3">
-                    <asp:Label
-                        ID="lblPassword"
-                        runat="server"
-                        Text="Contraseña"
-                        AssociatedControlID="txtPassword" />
-
-                    <asp:TextBox
-                        ID="txtPassword"
-                        runat="server"
-                        TextMode="Password"
-                        CssClass="form-control" />
-
-                    <small class="form-text text-muted">
-                        Usá la contraseña que elegiste al registrarte.
-                    </small>
-                </div>
-
-                <!-- Botones -->
-                <div class="d-flex gap-2">
-                    <asp:Button
-                        ID="btnIngresar"
-                        runat="server"
-                        Text="Ingresar"
-                        CssClass="btn btn-primary"
-                        OnClick="btnIngresar_Click" />
-
-                    <asp:Label
-                        ID="lblErrorIngreso"
-                        runat="server"
-                        CssClass="text-danger" />
-
-                    <asp:Button
-                        ID="btnCancelar"
-                        runat="server"
-                        Text="Cancelar"
-                        OnClick="btnVolver_Click"
-                        CssClass="btn btn-secondary"
-                        CausesValidation="false" />
-
-                    <asp:Button
-                        ID="btnAtras"
-                        runat="server"
-                        Text="Atrás"
-                        OnClick="btnVolver_Click"
-                        CssClass="btn btn-outline-dark"
-                        CausesValidation="false" />
-                </div>
-
-            </div>
+                <asp:Label ID="lblErrorIngreso" runat="server" CssClass="login-error" role="alert" />
+                <asp:Button ID="btnIngresar" runat="server" Text="Ingresar" CssClass="btn btn-dorado login-ingresar" OnClick="btnIngresar_Click" />
+                <p class="login-registro">¿Es tu primera visita? <a href="<%= ResolveUrl("~/RegistrateForm.aspx") %>">Creá tu cuenta</a></p>
+                <asp:Button ID="btnCancelar" runat="server" Text="Volver al inicio" OnClick="btnVolver_Click" CssClass="login-volver" CausesValidation="false" />
+                <asp:Button ID="btnAtras" runat="server" Text="Atrás" OnClick="btnVolver_Click" CausesValidation="false" Visible="false" />
+            </asp:Panel>
         </div>
     </div>
 </asp:Content>

@@ -25,7 +25,8 @@
 
     <div class="container mt-4">
 
-        <h2>Gestión de Barberos</h2>
+        <h1>Equipo de barberos</h1>
+        <p class="text-muted">Gestioná los profesionales, sus fotos y sus datos de presentación.</p>
 
         <asp:Label ID="lblMensaje" runat="server"
             EnableViewState="false" />
@@ -34,7 +35,7 @@
 
         <asp:Panel ID="pnlListado" runat="server">
 
-            <h4>Listado de Barberos</h4>
+            <h2 class="h5 mt-4 mb-3">Tu equipo</h2>
 
             <div class="table-responsive">
 
@@ -89,7 +90,7 @@
                 <asp:Button ID="btnNuevo"
                     runat="server"
                     Text="Agregar barbero"
-                    CssClass="btn btn-success"
+                    CssClass="btn btn-dorado"
                     OnClick="btnNuevo_Click" />
             </div>
 

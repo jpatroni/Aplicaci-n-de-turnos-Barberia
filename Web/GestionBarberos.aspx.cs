@@ -23,7 +23,7 @@ namespace Aplicación_de_turnos_Barberia
         {
             BarberoDatos datos = new BarberoDatos();
 
-            dgvBarberos.DataSource = datos.Listar();
+            dgvBarberos.DataSource = datos.ListarPorBarberia(BarberiaId);
             dgvBarberos.DataBind();
         }
 
@@ -61,7 +61,7 @@ namespace Aplicación_de_turnos_Barberia
                 dgvBarberos.SelectedDataKey.Value);
 
             BarberoDatos datos = new BarberoDatos();
-            Barbero barbero = datos.BuscarPorId(id);
+            Barbero barbero = datos.BuscarPorId(id, BarberiaId);
 
             if (barbero == null)
             {
@@ -189,7 +189,7 @@ namespace Aplicación_de_turnos_Barberia
 
             BarberoDatos datos = new BarberoDatos();
 
-            if (datos.Baja(id))
+            if (datos.Baja(id, BarberiaId))
             {
                 MostrarListado();
                 MostrarMensaje("Barbero dado de baja correctamente.");
@@ -213,7 +213,7 @@ namespace Aplicación_de_turnos_Barberia
 
             BarberoDatos datos = new BarberoDatos();
 
-            if (datos.Reactivar(id))
+            if (datos.Reactivar(id, BarberiaId))
             {
                 MostrarListado();
                 MostrarMensaje("Barbero dado de alta correctamente.");
@@ -228,7 +228,7 @@ namespace Aplicación_de_turnos_Barberia
             string nombre, string apellido, int idActual)
         {
             BarberoDatos datos = new BarberoDatos();
-            List<Barbero> barberos = datos.Listar();
+            List<Barbero> barberos = datos.ListarPorBarberia(BarberiaId);
 
             foreach (Barbero barbero in barberos)
             {
@@ -277,6 +277,7 @@ namespace Aplicación_de_turnos_Barberia
         {
             return new Barbero
             {
+                BarberiaId = this.BarberiaId,
                 Nombre = txtNombre.Text.Trim(),
                 Apellido = txtApellido.Text.Trim(),
                 Especialidad = txtEspecialidad.Text.Trim(),

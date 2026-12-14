@@ -1,37 +1,39 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Configuration;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Data.SqlClient;
 
 namespace Datos.Infraestructura
 {
-    internal  static class ConexionDatos
+    internal static class ConexionDatos
     {
- // buscador en web config el texto de conexion a la base de datos
+        private const string VariableConexion = "BARBERUP_DB_CONNECTION";
 
+        // En el hosting usa la variable del pool; en desarrollo conserva Web.config.
         private static string ObtenerCadenaDeConexion()
         {
-            var configuracion = ConfigurationManager.ConnectionStrings["BarberiaDB"];
-            if (configuracion == null )
-            {
-                throw new ConfigurationErrorsException("falta configurar la conexion BarberiaDB en el archivo Web.config");
+            string cadena = Environment.GetEnvironmentVariable(VariableConexion);
+            if (string.IsNullOrWhiteSpace(cadena))
+                cadena = ConfigurationManager.ConnectionStrings["BarberiaDB"]?.ConnectionString;
 
-            }
+            if (string.IsNullOrWhiteSpace(cadena))
+                throw new ConfigurationErrorsException(
+                    "Falta configurar BARBERUP_DB_CONNECTION en el hosting o la conexión local BarberiaDB.");
 
-            return configuracion.ConnectionString;
-
-
+            return cadena;
         }
 
         internal static SqlConnection CrearConexion()
         {
-            return new SqlConnection(ObtenerCadenaDeConexion());
-
+            try
+            {
+                return new SqlConnection(ObtenerCadenaDeConexion());
+            }
+            catch (ArgumentException)
+            {
+                // El mensaje original podría contener partes de una configuración sensible.
+                throw new ConfigurationErrorsException(
+                    "La conexión BarberiaDB no tiene un formato válido.");
+            }
         }
-
-
     }
 }
