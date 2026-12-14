@@ -133,9 +133,9 @@ namespace Datos
 
 
         public bool GuardarTurno(int clienteId, int barberoId,
-            int servicioId, DateTime fechaHora)
+            int servicioId, DateTime fechaHora, int barberiaId)
         {
-            if (clienteId <= 0 || barberoId <= 0 || servicioId <= 0
+            if (barberiaId <= 0 || clienteId <= 0 || barberoId <= 0 || servicioId <= 0
                 || fechaHora <= DateTime.Now)
                 return false;
 
@@ -146,23 +146,27 @@ namespace Datos
                 {
                     try
                     {
-                        if (!ParticipantesActivos(conexion, transaccion, clienteId, barberoId))
+                        if (!ParticipantesActivos(
+                            conexion, transaccion, clienteId, barberoId, barberiaId))
                         {
                             transaccion.Rollback();
                             return false;
                         }
 
-                        int duracion = ObtenerDuracionServicioActivo(conexion, transaccion, servicioId);
+                        int duracion = ObtenerDuracionServicioActivo(
+                            conexion, transaccion, servicioId, barberiaId);
                         DateTime fin = fechaHora.AddMinutes(duracion);
 
                         if (!EsHorarioValido(fechaHora, fin, duracion)
-                            || ExisteSuperposicion(conexion, transaccion, 0, barberoId, fechaHora, fin))
+                            || ExisteSuperposicion(conexion, transaccion,
+                                0, barberoId, fechaHora, fin, barberiaId))
                         {
                             transaccion.Rollback();
                             return false;
                         }
 
-                        if (!InsertarTurno(conexion, transaccion, clienteId, barberoId, servicioId, fechaHora))
+                        if (!InsertarTurno(conexion, transaccion,
+                            clienteId, barberoId, servicioId, fechaHora, barberiaId))
                         {
                             transaccion.Rollback();
                             return false;
@@ -182,15 +186,18 @@ namespace Datos
 
         // Duración del servicio: cero significa que ya no existe o está inactivo.
         private int ObtenerDuracionServicioActivo(
-            SqlConnection conexion, SqlTransaction transaccion, int servicioId)
+            SqlConnection conexion, SqlTransaction transaccion, int servicioId, int barberiaId)
         {
             const string sql = @"
                 SELECT DuracionMinutos FROM dbo.Servicios
-                WHERE Id = @ServicioId AND Activo = 1;";
+                WHERE Id = @ServicioId
+                  AND BarberiaId = @BarberiaId
+                  AND Activo = 1;";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
                 comando.Parameters.Add("@ServicioId", SqlDbType.Int).Value = servicioId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 object resultado = comando.ExecuteScalar();
                 return resultado == null ? 0 : Convert.ToInt32(resultado);
             }
@@ -199,14 +206,17 @@ namespace Datos
         // Solo escribe la reserva; el método principal decide si confirma la transacción.
         private bool InsertarTurno(
             SqlConnection conexion, SqlTransaction transaccion,
-            int clienteId, int barberoId, int servicioId, DateTime fechaHora)
+            int clienteId, int barberoId, int servicioId, DateTime fechaHora, int barberiaId)
         {
             const string sql = @"
-                INSERT INTO dbo.Turnos (ClienteId, BarberoId, ServicioId, FechaHora, Estado)
-                VALUES (@ClienteId, @BarberoId, @ServicioId, @FechaHora, 'Confirmado');";
+                INSERT INTO dbo.Turnos
+                    (BarberiaId, ClienteId, BarberoId, ServicioId, FechaHora, Estado)
+                VALUES
+                    (@BarberiaId, @ClienteId, @BarberoId, @ServicioId, @FechaHora, 'Confirmado');";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 comando.Parameters.Add("@ClienteId", SqlDbType.Int).Value = clienteId;
                 comando.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
                 comando.Parameters.Add("@ServicioId", SqlDbType.Int).Value = servicioId;
@@ -215,29 +225,38 @@ namespace Datos
             }
         }
 
-        // Se comprueba dentro de la misma transacción que guarda la reserva.
+        // La barbería debe estar activa y ambos participantes deben pertenecer a ella.
+        // Los bloqueos se conservan hasta confirmar o deshacer la reserva.
         private bool ParticipantesActivos(
-            SqlConnection conexion, SqlTransaction transaccion, int clienteId, int barberoId)
+            SqlConnection conexion, SqlTransaction transaccion,
+            int clienteId, int barberoId, int barberiaId)
         {
             const string sql = @"
                 SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM dbo.Barberias WITH (HOLDLOCK)
+                    WHERE Id = @BarberiaId AND Activo = 1
+                ) AND EXISTS (
                     SELECT 1 FROM dbo.Clientes WITH (UPDLOCK, HOLDLOCK)
-                    WHERE Id = @ClienteId AND Activo = 1
+                    WHERE Id = @ClienteId AND BarberiaId = @BarberiaId AND Activo = 1
                 ) AND EXISTS (
                     SELECT 1 FROM dbo.Barberos WITH (UPDLOCK, HOLDLOCK)
-                    WHERE Id = @BarberoId AND Activo = 1
+                    WHERE Id = @BarberoId AND BarberiaId = @BarberiaId AND Activo = 1
                 ) THEN 1 ELSE 0 END;";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 comando.Parameters.Add("@ClienteId", SqlDbType.Int).Value = clienteId;
                 comando.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
                 return (int)comando.ExecuteScalar() == 1;
             }
         }
 
-        public List<Turno> ListarTurnosPorFecha(DateTime fecha)
+        public List<Turno> ListarTurnosPorFecha(DateTime fecha, int barberiaId)
         {
+            if (barberiaId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(barberiaId));
+
             List<Turno> turnos = new List<Turno>();
 
             using (SqlConnection conexion = ConexionDatos.CrearConexion())
@@ -245,6 +264,7 @@ namespace Datos
                 string consulta = @"
             SELECT
                 t.Id,
+                t.BarberiaId,
                 t.FechaHora,
                 t.Estado,
                 c.Id AS ClienteId,
@@ -257,16 +277,21 @@ namespace Datos
                 s.Nombre AS ServicioNombre,
                 s.DuracionMinutos
             FROM dbo.Turnos t
-            INNER JOIN dbo.Clientes c ON t.ClienteId = c.Id
-            INNER JOIN dbo.Barberos b ON t.BarberoId = b.Id
-            INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id
-            WHERE t.FechaHora >= @Inicio
+            INNER JOIN dbo.Clientes c ON t.ClienteId = c.Id AND t.BarberiaId = c.BarberiaId
+            INNER JOIN dbo.Barberos b ON t.BarberoId = b.Id AND t.BarberiaId = b.BarberiaId
+            INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id AND t.BarberiaId = s.BarberiaId
+            INNER JOIN dbo.Barberias local ON t.BarberiaId = local.Id AND local.Activo = 1
+            WHERE t.BarberiaId = @BarberiaId
+              AND t.FechaHora >= @Inicio
               AND t.FechaHora < @Fin
             ORDER BY t.FechaHora";
 
                 using (SqlCommand comando =
                     new SqlCommand(consulta, conexion))
                 {
+                    comando.Parameters.Add("@BarberiaId", SqlDbType.Int)
+                        .Value = barberiaId;
+
                     comando.Parameters.Add("@Inicio", SqlDbType.DateTime2)
                         .Value = fecha.Date;
 
@@ -282,11 +307,13 @@ namespace Datos
                             Turno turno = new Turno();
 
                             turno.Id = (int)lector["Id"];
+                            turno.BarberiaId = (int)lector["BarberiaId"];
                             turno.FechaHora = (DateTime)lector["FechaHora"];
 
                             turno.Cliente = new Cliente
                             {
                                 Id = (int)lector["ClienteId"],
+                                BarberiaId = turno.BarberiaId,
                                 Nombre = lector["ClienteNombre"].ToString(),
                                 Apellido = lector["ClienteApellido"].ToString()
                             };
@@ -294,6 +321,7 @@ namespace Datos
                             turno.Barbero = new Barbero
                             {
                                 Id = (int)lector["BarberoId"],
+                                BarberiaId = turno.BarberiaId,
                                 Nombre = lector["BarberoNombre"].ToString(),
                                 Apellido = lector["BarberoApellido"].ToString()
                             };
@@ -301,6 +329,7 @@ namespace Datos
                             turno.Servicio = new Servicio
                             {
                                 Id = (int)lector["ServicioId"],
+                                BarberiaId = turno.BarberiaId,
                                 Nombre = lector["ServicioNombre"].ToString(),
                                 DuracionMinutos =
                                     (int)lector["DuracionMinutos"]
@@ -327,7 +356,7 @@ namespace Datos
                 return turnos;
 
             const string sql = @"
-                SELECT t.Id, t.FechaHora, t.Estado, b.Id AS BarberoId,
+                SELECT t.Id, t.BarberiaId, t.FechaHora, t.Estado, b.Id AS BarberoId,
                        b.Nombre AS BarberoNombre, b.Apellido AS BarberoApellido, b.FotoUrl AS BarberoFoto,
                        s.Id AS ServicioId, s.Nombre AS ServicioNombre, s.DuracionMinutos, s.Activo
                 FROM dbo.Turnos t
@@ -354,34 +383,46 @@ namespace Datos
             return new Turno
             {
                 Id = (int)lector["Id"], FechaHora = (DateTime)lector["FechaHora"],
+                BarberiaId = (int)lector["BarberiaId"],
                 Estado = (EstadoTurno)Enum.Parse(typeof(EstadoTurno), (string)lector["Estado"]),
-                Cliente = new Cliente { Id = clienteId },
+                Cliente = new Cliente { Id = clienteId, BarberiaId = (int)lector["BarberiaId"] },
                 Barbero = new Barbero {
                     Id = (int)lector["BarberoId"], Nombre = (string)lector["BarberoNombre"],
+                    BarberiaId = (int)lector["BarberiaId"],
                     Apellido = (string)lector["BarberoApellido"],
                     FotoUrl = lector["BarberoFoto"] as string ?? string.Empty
                 },
                 Servicio = new Servicio {
                     Id = (int)lector["ServicioId"], Nombre = (string)lector["ServicioNombre"],
+                    BarberiaId = (int)lector["BarberiaId"],
                     DuracionMinutos = (int)lector["DuracionMinutos"], Activo = (bool)lector["Activo"]
                 }
             };
         }
 
-        public bool CancelarTurno(int turnoId)
+        public bool CancelarTurno(int turnoId, int barberiaId)
         {
+            if (turnoId <= 0 || barberiaId <= 0)
+                return false;
+
             using (SqlConnection conexion = ConexionDatos.CrearConexion())
             {
                 string consulta = @"
             UPDATE dbo.Turnos
             SET Estado = 'Cancelado'
             WHERE Id = @TurnoId
+              AND BarberiaId = @BarberiaId
               AND Estado = 'Confirmado'
-              AND FechaHora > GETDATE()";
+              AND FechaHora > GETDATE()
+              AND EXISTS (
+                  SELECT 1 FROM dbo.Barberias
+                  WHERE Id = @BarberiaId AND Activo = 1
+              )";
 
                 using (SqlCommand comando = new SqlCommand(consulta, conexion))
                 {
                     comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
+                    comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
 
                     conexion.Open();
 
@@ -397,6 +438,7 @@ namespace Datos
             SqlConnection conexion,
             SqlTransaction transaccion,
             int turnoId,
+            int barberiaId,
             out int barberoId,
             out int duracion)
         {
@@ -406,14 +448,17 @@ namespace Datos
             const string sql = @"
         SELECT t.BarberoId, s.DuracionMinutos
         FROM dbo.Turnos t WITH (UPDLOCK, HOLDLOCK)
-        INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id
+        INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id AND t.BarberiaId = s.BarberiaId
+        INNER JOIN dbo.Barberias local ON t.BarberiaId = local.Id AND local.Activo = 1
         WHERE t.Id = @TurnoId
+          AND t.BarberiaId = @BarberiaId
           AND t.Estado = 'Confirmado'
           AND t.FechaHora > GETDATE();";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
                 comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
 
                 using (var lector = comando.ExecuteReader())
                 {
@@ -448,13 +493,15 @@ namespace Datos
             int turnoId,
             int barberoId,
             DateTime inicio,
-            DateTime fin)
+            DateTime fin,
+            int barberiaId)
         {
             const string sql = @"
         SELECT COUNT(*)
         FROM dbo.Turnos t WITH (UPDLOCK, HOLDLOCK)
-        INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id
-        WHERE t.BarberoId = @BarberoId
+        INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id AND t.BarberiaId = s.BarberiaId
+        WHERE t.BarberiaId = @BarberiaId
+          AND t.BarberoId = @BarberoId
           AND t.Id <> @TurnoId
           AND t.Estado = 'Confirmado'
           AND t.FechaHora < @Fin
@@ -463,6 +510,7 @@ namespace Datos
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
                 comando.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
                 comando.Parameters.Add("@Inicio", SqlDbType.DateTime2).Value = inicio;
                 comando.Parameters.Add("@Fin", SqlDbType.DateTime2).Value = fin;
@@ -477,17 +525,20 @@ namespace Datos
             SqlConnection conexion,
             SqlTransaction transaccion,
             int turnoId,
-            DateTime nuevaFechaHora)
+            DateTime nuevaFechaHora,
+            int barberiaId)
         {
             const string sql = @"
         UPDATE dbo.Turnos
         SET FechaHora = @NuevaFechaHora
         WHERE Id = @TurnoId
+          AND BarberiaId = @BarberiaId
           AND Estado = 'Confirmado';";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
                 comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 comando.Parameters.Add("@NuevaFechaHora", SqlDbType.DateTime2)
                     .Value = nuevaFechaHora;
 
@@ -503,9 +554,9 @@ namespace Datos
        // Comprobar disponibilidad.
        // Actualizar la fecha.
 //Confirmar la transacción si todo salió bien.
-        public bool ReprogramarTurno(int turnoId, DateTime nuevaFechaHora)
+        public bool ReprogramarTurno(int turnoId, DateTime nuevaFechaHora, int barberiaId)
         {
-            if (nuevaFechaHora <= DateTime.Now)
+            if (turnoId <= 0 || barberiaId <= 0 || nuevaFechaHora <= DateTime.Now)
                 return false;
 
             using (SqlConnection conexion = ConexionDatos.CrearConexion())
@@ -523,7 +574,7 @@ namespace Datos
 
                         // Busca los datos del turno y cierra el lector antes de regresar.
                         bool encontrado = BuscarTurnoParaReprogramar(
-                            conexion, transaccion, turnoId,
+                            conexion, transaccion, turnoId, barberiaId,
                             out barberoId, out duracion);
 
                         if (!encontrado)
@@ -542,14 +593,14 @@ namespace Datos
                         // Si el barbero está ocupado, conserva la reserva original.
                         if (ExisteSuperposicion(
                             conexion, transaccion, turnoId,
-                            barberoId, nuevaFechaHora, fin))
+                            barberoId, nuevaFechaHora, fin, barberiaId))
                         {
                             transaccion.Rollback();
                             return false;
                         }
                         // Intenta actualizar la reserva dentro de la misma transacción.
                         if (!ActualizarFechaHora(
-                            conexion, transaccion, turnoId, nuevaFechaHora))
+                            conexion, transaccion, turnoId, nuevaFechaHora, barberiaId))
                         {
                             transaccion.Rollback();
                             return false;

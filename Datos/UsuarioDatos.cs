@@ -18,9 +18,17 @@ namespace Datos
                     u.ClienteId,
                     u.PasswordHash
                 FROM dbo.Usuarios AS u
-                LEFT JOIN dbo.Clientes AS c ON c.Id = u.ClienteId
+                LEFT JOIN dbo.Clientes AS c ON c.Id = u.ClienteId AND c.BarberiaId = u.BarberiaId
+                LEFT JOIN dbo.Barberias AS b ON b.Id = u.BarberiaId
                 WHERE u.EmailAcceso = @Email
-                  AND (u.ClienteId IS NULL OR c.Activo = 1);";
+                  AND (
+                      (u.Perfil = 4 AND u.BarberiaId IS NULL AND u.ClienteId IS NULL)
+                      OR (u.Perfil IN (1, 2, 3) AND b.Activo = 1)
+                  )
+                  AND (
+                      (u.Perfil = 1 AND c.Activo = 1)
+                      OR (u.Perfil IN (2, 3, 4) AND u.ClienteId IS NULL)
+                  );";
 
             Usuario usuario = null;
 
@@ -46,8 +54,11 @@ namespace Datos
                 ClienteDatos clienteDatos = new ClienteDatos();
 
                 usuario.Cliente = clienteDatos.BuscarPorId(
-                    usuario.ClienteId.Value
+                    usuario.ClienteId.Value, usuario.BarberiaId.Value
                 );
+
+                if (usuario.Cliente == null || !usuario.Cliente.Activo)
+                    return null;
             }
 
             return usuario;

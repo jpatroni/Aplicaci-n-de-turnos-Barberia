@@ -6,6 +6,16 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class Site : MasterPage
     {
+        protected string DestinoRegistro
+        {
+            get
+            {
+                object slug = Page.RouteData.Values["barberia"];
+                return slug == null ? string.Empty
+                    : Page.GetRouteUrl("RegistroBarberia", new { barberia = slug });
+            }
+        }
+
         public string DestinoCuenta
         {
             get
@@ -47,7 +57,7 @@ namespace Aplicación_de_turnos_Barberia
         {
             bool sesionIniciada = Session["PerfilUsuario"] is PerfilUsuario;
             menuIngresar.Visible = !sesionIniciada;
-            menuRegistrarse.Visible = !sesionIniciada;
+            menuRegistrarse.Visible = !sesionIniciada && !string.IsNullOrEmpty(DestinoRegistro);
             menuCerrarSesion.Visible = sesionIniciada;
             menuMiCuenta.Visible = sesionIniciada;
         }

@@ -15,6 +15,11 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class AgendaRecepcion : System.Web.UI.Page
     {
+        private int BarberiaId
+        {
+            get { return (int)Session["BarberiaId"]; }
+        }
+
         // aca vamsoa   ver si el usuario tien permiso para entrar en la agenda
         private bool TieneAcceso()
         {
@@ -52,6 +57,13 @@ namespace Aplicación_de_turnos_Barberia
 
 
             }
+            if (!(Session["BarberiaId"] is int barberiaId) || barberiaId <= 0)
+            {
+                throw new HttpException(
+                    403,
+                    "No se pudo identificar la barbería de tu cuenta.");
+            }
+
             base.OnPreInit(e);
         }
 
@@ -109,7 +121,7 @@ namespace Aplicación_de_turnos_Barberia
             try
             {
                 TurnoDatos datos = new TurnoDatos();
-                bool cancelado = datos.CancelarTurno(turnoId);
+                bool cancelado = datos.CancelarTurno(turnoId, BarberiaId);
 
                 if (cancelado)
                 {
@@ -140,7 +152,13 @@ namespace Aplicación_de_turnos_Barberia
                 return;
             }
 
-            int turnoId = Convert.ToInt32(e.CommandArgument);
+            int turnoId;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument,
+                CultureInfo.InvariantCulture), out turnoId) || turnoId <= 0)
+            {
+                lblMensajeAgenda.Text = "Seleccioná un turno válido.";
+                return;
+            }
 
             CancelarReserva(turnoId);
         }
@@ -204,7 +222,7 @@ namespace Aplicación_de_turnos_Barberia
             {
                 TurnoDatos datos = new TurnoDatos();
                 bool guardado = datos.ReprogramarTurno(
-                    turnoId, nuevaFechaHora);
+                    turnoId, nuevaFechaHora, BarberiaId);
 
                 lblMensajeReprogramacion.Text = guardado
                     ///si guardado es true, usa el primer mensaje; si es false, usa el segundo.
@@ -298,7 +316,7 @@ namespace Aplicación_de_turnos_Barberia
         {
             DateTime fecha = calAgenda.SelectedDate;
             TurnoDatos datos = new TurnoDatos();
-            List<Turno> turnos = datos.ListarTurnosPorFecha(fecha);
+            List<Turno> turnos = datos.ListarTurnosPorFecha(fecha, BarberiaId);
 
             dgvTurnos.DataSource = turnos
                 .Where(turno =>

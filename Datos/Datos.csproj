@@ -43,6 +43,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="BarberoDatos.cs" />
+    <Compile Include="BarberiaDatos.cs" />
     <Compile Include="ClienteDatos.cs" />
     <Compile Include="Infraestructura\ConexionDatos.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

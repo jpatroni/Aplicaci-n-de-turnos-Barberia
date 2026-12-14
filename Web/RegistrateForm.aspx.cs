@@ -4,11 +4,57 @@ using Dominio;
 using System;
 using System.Configuration;
 using System.Data.SqlClient;
+using System.Globalization;
+using System.Web;
 
 namespace Aplicación_de_turnos_Barberia
 {
     public partial class RegistrateForm : System.Web.UI.Page
     {
+        private Barberia _barberiaRegistro;
+
+        protected string NombreBarberiaRegistro
+        {
+            get { return Server.HtmlEncode(_barberiaRegistro.Nombre); }
+        }
+
+        protected override void OnPreInit(EventArgs e)
+        {
+            if (Session["PerfilUsuario"] != null)
+                throw new HttpException(403, "Cerrá tu sesión para crear otra cuenta. El personal puede dar de alta clientes desde Recepción.");
+
+            // No acepta BarberiaId desde campos, query strings ni una sesion anterior.
+            string slug = Convert.ToString(RouteData.Values["barberia"], CultureInfo.InvariantCulture);
+            try
+            {
+                _barberiaRegistro = new BarberiaDatos().BuscarPublicaPorSlug(slug);
+            }
+            catch (SqlException ex)
+            {
+                Trace.Warn("Registro", "No se pudo identificar el local del enlace.", ex);
+                throw new HttpException(503, "No pudimos consultar la barbería. Intentá nuevamente.");
+            }
+            catch (ConfigurationErrorsException ex)
+            {
+                Trace.Warn("Registro", "No se pudo consultar la configuración del local.", ex);
+                throw new HttpException(503, "No pudimos consultar la barbería. Intentá nuevamente.");
+            }
+
+            if (_barberiaRegistro == null)
+                throw new HttpException(404, "Para crear tu cuenta, abrí el enlace de registro de tu barbería.");
+
+            // Una sesion anonima vacia puede cambiar de identificador entre GET y POST.
+            // Persistir el token conserva la sesion y vincula el formulario con su local.
+            string tokenFormulario = Session["TokenRegistroPublico"] as string;
+            if (string.IsNullOrEmpty(tokenFormulario))
+            {
+                tokenFormulario = Guid.NewGuid().ToString("N");
+                Session["TokenRegistroPublico"] = tokenFormulario;
+            }
+            ViewStateUserKey = tokenFormulario + ":" + _barberiaRegistro.Slug;
+            base.OnPreInit(e);
+        }
+
         protected void btnRegistrar_Click(object sender, EventArgs e)
         {
             lblErrorRegistro.Text = string.Empty;
@@ -56,9 +102,7 @@ namespace Aplicación_de_turnos_Barberia
             catch (SqlException ex)
             {
                 Trace.Warn("Registro", "Falló el registro de la cuenta.", ex);
-                MostrarError(ex.Number == 2601 || ex.Number == 2627
-                    ? "Ese correo ya está registrado. Iniciá sesión o consultá a Recepción."
-                    : "No pudimos completar el registro. Intentá nuevamente.");
+                MostrarError("No pudimos completar el registro con esos datos. Revisalos o consultá a tu barbería.");
             }
             catch (ConfigurationErrorsException ex)
             {
@@ -78,7 +122,7 @@ namespace Aplicación_de_turnos_Barberia
             string passwordHash = Contrasenas.GenerarHash(txtPassword.Text);
 
             // Registrar ficha y cuenta de usuario.
-            new RegistroDatos().RegistrarCliente(cliente, passwordHash);
+            new RegistroDatos().RegistrarCliente(cliente, passwordHash, _barberiaRegistro.Id);
 
             // Limpiar los campos.
             LimpiarCampos();

@@ -93,30 +93,48 @@ namespace Datos
         }
 
         // El autocompletado consulta solo diez fichas activas, sin cargar todos los clientes.
-        public List<Cliente> BuscarSugerencias(string texto)
+        public List<Cliente> BuscarSugerencias(string texto, int barberiaId)
         {
+            if (barberiaId <= 0)
+                throw new System.ArgumentOutOfRangeException(nameof(barberiaId));
+
             var clientes = new List<Cliente>();
             texto = (texto ?? string.Empty).Trim();
+
             if (texto.Length == 0 || texto.Length > 100)
                 return clientes;
 
             const string sql = @"
-                SELECT TOP (10) Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
-                FROM dbo.Clientes
-                WHERE Activo = 1 AND (CHARINDEX(@Texto, Nombre) > 0
-                    OR CHARINDEX(@Texto, Apellido) > 0 OR CHARINDEX(@Texto, Telefono) > 0)
-                ORDER BY Apellido, Nombre, Id;";
+        SELECT TOP (10) Id, BarberiaId, Nombre, Apellido,
+               Telefono, Email, Activo
+        FROM dbo.Clientes
+        WHERE BarberiaId = @BarberiaId
+          AND Activo = 1
+          AND (
+              CHARINDEX(@Texto, Nombre) > 0
+              OR CHARINDEX(@Texto, Apellido) > 0
+              OR CHARINDEX(@Texto, Telefono) > 0
+          )
+        ORDER BY Apellido, Nombre, Id;";
+
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
-                comando.Parameters.Add("@Texto", SqlDbType.NVarChar, 100).Value = texto;
+                comando.Parameters.Add("@Texto", SqlDbType.NVarChar, 100)
+                    .Value = texto;
+
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int)
+                    .Value = barberiaId;
+
                 conexion.Open();
+
                 using (var lector = comando.ExecuteReader())
                 {
                     while (lector.Read())
                         clientes.Add(LeerCliente(lector));
                 }
             }
+
             return clientes;
         }
 

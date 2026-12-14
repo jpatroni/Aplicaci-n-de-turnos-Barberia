@@ -10,6 +10,11 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class NuevoCliente : System.Web.UI.Page
     {
+        private int BarberiaId
+        {
+            get { return (int)Session["BarberiaId"]; }
+        }
+
         protected override void OnPreInit(EventArgs e)
         {
             if (!(Session["PerfilUsuario"] is PerfilUsuario perfil))
@@ -20,6 +25,10 @@ namespace Aplicación_de_turnos_Barberia
             if (perfil != PerfilUsuario.Recepcionista && perfil != PerfilUsuario.Administrador)
                 throw new HttpException(403, "No tenés permiso para crear fichas de clientes.");
 
+            if (!(Session["BarberiaId"] is int barberiaId) || barberiaId <= 0)
+                throw new HttpException(403, "No se pudo identificar la barbería de tu cuenta.");
+
+            ViewStateUserKey = Session.SessionID + ":" + barberiaId;
             base.OnPreInit(e);
         }
 
@@ -77,9 +86,7 @@ namespace Aplicación_de_turnos_Barberia
             catch (SqlException ex)
             {
                 Trace.Warn("NuevoCliente", "No se pudo crear la ficha y la cuenta.", ex);
-                MostrarError(ex.Number == 51001 || ex.Number == 2601 || ex.Number == 2627
-                    ? "Ese correo ya tiene una cuenta. Volvé a Recepción y buscá al cliente en el listado."
-                    : "No pudimos crear la cuenta. Revisá el listado antes de volver a intentarlo.");
+                MostrarError("No pudimos crear la cuenta con esos datos. Revisá el listado de esta barbería o consultá a Administración.");
             }
             catch (ConfigurationErrorsException ex)
             {
@@ -95,7 +102,7 @@ namespace Aplicación_de_turnos_Barberia
         private int CrearClienteConCuenta(Cliente cliente)
         {
             string hash = Contrasenas.GenerarHash(txtPassword.Text);
-            return new RegistroDatos().RegistrarCliente(cliente, hash);
+            return new RegistroDatos().RegistrarCliente(cliente, hash, BarberiaId);
         }
 
         private void MostrarError(string mensaje)

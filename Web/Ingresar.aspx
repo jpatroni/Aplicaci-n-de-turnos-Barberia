@@ -26,7 +26,7 @@
                 </div>
                 <asp:Label ID="lblErrorIngreso" runat="server" CssClass="login-error" role="alert" />
                 <asp:Button ID="btnIngresar" runat="server" Text="Ingresar" CssClass="btn btn-dorado login-ingresar" OnClick="btnIngresar_Click" />
-                <p class="login-registro">¿Es tu primera visita? <a href="<%= ResolveUrl("~/RegistrateForm.aspx") %>">Creá tu cuenta</a></p>
+                <p class="login-registro">¿Es tu primera visita? Abrí el enlace de registro que te compartió tu barbería.</p>
                 <asp:Button ID="btnCancelar" runat="server" Text="Volver al inicio" OnClick="btnVolver_Click" CssClass="login-volver" CausesValidation="false" />
                 <asp:Button ID="btnAtras" runat="server" Text="Atrás" OnClick="btnVolver_Click" CausesValidation="false" Visible="false" />
             </asp:Panel>

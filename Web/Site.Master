@@ -53,7 +53,7 @@
                             <li class="nav-item"><a class="nav-link" href="<%= ResolveUrl("~/Default.aspx#equipo") %>">Nuestro equipo</a></li>
                             <li id="menuMiCuenta" runat="server" class="nav-item" visible="false"><a class="nav-link" href="<%= DestinoCuenta %>" data-navegacion="micuenta.aspx,administracion.aspx,recepcion.aspx"><%= TextoCuenta %></a></li>
                             <li id="menuIngresar" runat="server" class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx" CssClass="nav-link" Text="Ingresar" /></li>
-                            <li id="menuRegistrarse" runat="server" class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/RegistrateForm.aspx" CssClass="nav-link" Text="Crear cuenta" /></li>
+                            <li id="menuRegistrarse" runat="server" class="nav-item"><a href="<%= Server.HtmlEncode(DestinoRegistro) %>" class="nav-link">Crear cuenta</a></li>
                             <li id="menuCerrarSesion" runat="server" class="nav-item" visible="false"><asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión" CssClass="btn btn-sesion" CausesValidation="false" OnClick="btnCerrarSesion_Click" /></li>
                             <li class="nav-item"><a class="btn btn-dorado nav-reservar" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg> Reservar turno</a></li>
                         </ul>

@@ -14,6 +14,28 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class ReservarTurno : System.Web.UI.Page
     {
+
+        private int BarberiaId
+        {
+            get
+            {
+                if (Session["BarberiaId"] is int id && id > 0)
+                    return id;
+
+                throw new HttpException(
+                    403,
+                    "No se pudo identificar la barbería de tu cuenta.");
+            }
+        }
+
+        private Cliente BuscarClienteActivo(int clienteId)
+        {
+            Cliente cliente = new ClienteDatos()
+                .BuscarPorId(clienteId, BarberiaId);
+
+            return cliente != null && cliente.Activo ? cliente : null;
+        }
+
         private bool EsReservaDeRecepcion()
         {
             return Session["PerfilUsuario"] is PerfilUsuario perfil
@@ -114,7 +136,7 @@ namespace Aplicación_de_turnos_Barberia
             if (!int.TryParse(Request.QueryString["clienteId"], out id))
                 return;
 
-            MostrarClienteSeleccionado(new ClienteDatos().BuscarPorId(id));
+            MostrarClienteSeleccionado(BuscarClienteActivo(id));
         }
 
         private void MostrarClienteSeleccionado(Cliente cliente)
@@ -140,7 +162,7 @@ namespace Aplicación_de_turnos_Barberia
             ReiniciarHorarios();
             EjecutarAccion(() =>
             {
-                var cliente = new ClienteDatos().BuscarPorId(ObtenerClienteReservaId());
+                var cliente = BuscarClienteActivo(ObtenerClienteReservaId());
                 MostrarClienteSeleccionado(cliente);
                 if (cliente != null && cliente.Activo)
                     CargarDisponibilidad();
@@ -162,11 +184,19 @@ namespace Aplicación_de_turnos_Barberia
                 || ((PerfilUsuario)perfil != PerfilUsuario.Recepcionista
                     && (PerfilUsuario)perfil != PerfilUsuario.Administrador))
                 throw new HttpException(403, "No tenés permiso para buscar clientes.");
+            if (!(HttpContext.Current.Session["BarberiaId"] is int barberiaId)
+    || barberiaId <= 0)
+            {
+                throw new HttpException(
+                    403,
+                    "No se pudo identificar la barbería de tu cuenta.");
+            }
 
             try
             {
-                return new ClienteDatos().BuscarSugerencias(texto)
-                    .Select(c => new { c.Id, Descripcion = DescribirCliente(c) }).ToArray();
+                return new ClienteDatos().BuscarSugerencias(texto, barberiaId)
+    .Select(c => new { c.Id, Descripcion = DescribirCliente(c) })
+    .ToArray();
             }
             catch (SqlException ex)
             {
@@ -191,7 +221,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CargarBarberos()
         {
-            var lista = new BarberoDatos().Listar()
+            var lista = new BarberoDatos().ListarPorBarberia(BarberiaId)
                 .Where(bar => bar.Activo)
                 .Select(bar => new
                 {
@@ -208,8 +238,11 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CargarServicios()
         {
-            // Obtenemos la lista de servicios activos.
-            ddlServicio.DataSource = new ServicioDatos().ListarActivos();
+            // Solo ofrece servicios activos de la barbería de la cuenta.
+            ddlServicio.DataSource = new ServicioDatos()
+                .ListarPorBarberia(BarberiaId)
+                .Where(s => s.Activo)
+                .ToList();
             ddlServicio.DataTextField = "Nombre";
             ddlServicio.DataValueField = "Id";
             ddlServicio.DataBind();
@@ -264,11 +297,11 @@ namespace Aplicación_de_turnos_Barberia
             return ReglasTurno.ValidarFecha(fecha);
         }
 
-        // Comprueba que las opciones sigan activas después de haber cargado la página.
+        // Comprueba que las opciones sigan activas y pertenezcan a la barbería.
         private Servicio ObtenerServicioDisponible(int servicioId, int barberoId)
         {
-            Servicio servicio = new ServicioDatos().BuscarPorId(servicioId);
-            Barbero barbero = new BarberoDatos().BuscarPorId(barberoId);
+            Servicio servicio = new ServicioDatos().BuscarPorId(servicioId, BarberiaId);
+            Barbero barbero = new BarberoDatos().BuscarPorId(barberoId, BarberiaId);
 
             if (servicio == null || !servicio.Activo || barbero == null || !barbero.Activo)
                 return null;
@@ -351,9 +384,29 @@ namespace Aplicación_de_turnos_Barberia
         // Guardar el turno: Datos vuelve a comprobar el horario dentro de su transacción.
         private void ConfirmarReserva(Turno solicitud)
         {
+            if (BuscarClienteActivo(solicitud.Cliente.Id) == null)
+            {
+                ReiniciarHorarios();
+                MostrarClienteSeleccionado(null);
+                MostrarMensaje(
+                    "El cliente no está activo o no pertenece a esta barbería.",
+                    true);
+                return;
+            }
+
+            if (ObtenerServicioDisponible(
+                solicitud.Servicio.Id, solicitud.Barbero.Id) == null)
+            {
+                ReiniciarHorarios();
+                MostrarMensaje(
+                    "El servicio o el barbero no están disponibles en esta barbería.",
+                    true);
+                return;
+            }
+
             bool guardado = new TurnoDatos().GuardarTurno(
                 solicitud.Cliente.Id, solicitud.Barbero.Id,
-                solicitud.Servicio.Id, solicitud.FechaHora);
+                solicitud.Servicio.Id, solicitud.FechaHora, BarberiaId);
 
             if (!guardado)
             {

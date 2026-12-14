@@ -8,7 +8,7 @@
 
         <div class="col-12 col-md-8 col-lg-5">
             <h1>Creá tu cuenta.</h1>
-            <p class="text-muted mb-4">Tu próxima visita, a un turno de distancia.</p>
+            <p class="text-muted mb-4">Creá tu cuenta en <strong><%= NombreBarberiaRegistro %></strong>.</p>
 
             <div class="form-field">
                 <label for="<%= txtNombre.ClientID %>" class="form-label">Nombre</label>

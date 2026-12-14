@@ -7,6 +7,7 @@ namespace Dominio
     public class Turno
     {
         public int Id { get; set; }  // pra identificar cda reserva.
+        public int BarberiaId { get; set; }
         public DateTime FechaHora { get; set; }
 
 
