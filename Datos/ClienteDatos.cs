@@ -8,45 +8,6 @@ namespace Datos
 {
     public class ClienteDatos
     {
-        public List<Cliente> Buscar(string texto)
-        {
-            // Acá guardo en memoria los clientes que leo de SQL Server.
-            List<Cliente> clientes = new List<Cliente>();
-
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
-                FROM dbo.Clientes
-                WHERE @Texto = N''
-                   OR CHARINDEX(@Texto, Nombre) > 0
-                   OR CHARINDEX(@Texto, Apellido) > 0
-                   OR CHARINDEX(@Texto, Telefono) > 0
-                ORDER BY Apellido, Nombre, Id;";
-
-            // Busco la conexión en Web.config usando el método compartido.
-            // Así me ahorro escribir la búsqueda de la configuración cada vez.
-            using (var conexion = ConexionDatos.CrearConexion())
-            {
-                conexion.Open();
-
-                using (var comando = new SqlCommand(sql, conexion))
-                {
-                    comando.Parameters.Add("@Texto", SqlDbType.NVarChar, 100).Value =
-                        (texto ?? string.Empty).Trim();
-
-                    using (var lector = comando.ExecuteReader())
-                    {
-                        while (lector.Read())
-                        {
-                            Cliente cliente = LeerCliente(lector);
-                            clientes.Add(cliente);
-                        }
-                    }
-                }
-            }
-
-            return clientes;
-        }
-
         public List<Cliente> Buscar(string texto, int barberiaId)
         {
             if (barberiaId <= 0)
@@ -85,11 +46,6 @@ namespace Datos
             }
 
             return clientes;
-        }
-
-        public List<Cliente> Listar()
-        {
-            return Buscar(string.Empty);
         }
 
         // El autocompletado consulta solo diez fichas activas, sin cargar todos los clientes.
@@ -136,37 +92,6 @@ namespace Datos
             }
 
             return clientes;
-        }
-
-        // Busca una ficha de cliente por su identificador.
-        public Cliente BuscarPorId(int id)
-        {
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Apellido, Telefono, Email, Activo
-                FROM dbo.Clientes
-                WHERE Id = @Id;";
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            {
-                conexion.Open();
-
-                using (var comando = new SqlCommand(sql, conexion))
-                {
-                    // Si recibimos el número 7, @Id toma el valor 7.
-                    comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
-
-                    using (var lector = comando.ExecuteReader())
-                    {
-                        if (lector.Read())
-                        {
-                            return LeerCliente(lector);
-                        }
-
-                        // No existe una ficha con ese Id.
-                        return null;
-                    }
-                }
-            }
         }
 
         public Cliente BuscarPorId(int id, int barberiaId)

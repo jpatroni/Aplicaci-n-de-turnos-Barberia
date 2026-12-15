@@ -8,6 +8,22 @@ namespace Datos
 {
     public class BarberiaDatos
     {
+        public Barberia BuscarActivaPorId(int id)
+        {
+            if (id <= 0) return null;
+            const string sql = @"
+                SELECT Id, Nombre, Slug, Activo FROM dbo.Barberias
+                WHERE Id = @Id AND Activo = 1 AND Slug IS NOT NULL;";
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                conexion.Open();
+                using (var lector = comando.ExecuteReader())
+                    return lector.Read() ? LeerBarberia(lector) : null;
+            }
+        }
+
         // Solo devuelve datos publicos del local identificado por su enlace.
         public Barberia BuscarPublicaPorSlug(string slug)
         {
@@ -30,15 +46,18 @@ namespace Datos
                     if (!lector.Read())
                         return null;
 
-                    return new Barberia
-                    {
-                        Id = (int)lector["Id"],
-                        Nombre = (string)lector["Nombre"],
-                        Slug = (string)lector["Slug"],
-                        Activo = (bool)lector["Activo"]
-                    };
+                    return LeerBarberia(lector);
                 }
             }
+        }
+
+        private static Barberia LeerBarberia(SqlDataReader lector)
+        {
+            return new Barberia
+            {
+                Id = (int)lector["Id"], Nombre = (string)lector["Nombre"],
+                Slug = (string)lector["Slug"], Activo = (bool)lector["Activo"]
+            };
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Barberia.Api.Seguridad
 {
@@ -27,7 +28,18 @@ namespace Barberia.Api.Seguridad
                 .Configure<IOptions<ConfiguracionJwt>>((opciones, jwt) =>
                     ConfigurarValidacion(opciones, jwt.Value));
 
-            servicios.AddAuthorization();
+            servicios.AddScoped<ContextoBarberia>();
+            servicios.AddScoped<IAuthorizationHandler, BarberiaAutorizadaHandler>();
+            servicios.AddAuthorization(opciones =>
+            {
+                var politica = new AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .AddRequirements(new BarberiaAutorizadaRequirement())
+                    .Build();
+                opciones.AddPolicy(BarberiaAutorizadaHandler.Politica, politica);
+                opciones.DefaultPolicy = politica;
+                opciones.FallbackPolicy = politica;
+            });
             return servicios;
         }
 

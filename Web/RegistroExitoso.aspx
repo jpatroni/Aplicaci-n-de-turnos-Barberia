@@ -5,6 +5,6 @@
     <div class="container py-5">
         <h1>Tu cuenta está lista</h1>
         <p>Ingresá con tu correo y contraseña para ver tus turnos y reservar tu próxima visita.</p>
-        <asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx" Text="Iniciar sesión" CssClass="btn btn-dorado" />
+        <a href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoIngreso %>" class="btn btn-dorado">Iniciar sesión</a>
     </div>
 </asp:Content>

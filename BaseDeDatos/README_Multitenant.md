@@ -1,6 +1,6 @@
 # Aislamiento por barbería: estado local
 
-Actualizado el 14 de diciembre de 2026. Estos cambios están en desarrollo local.
+Actualizado el 15 de diciembre de 2026. Estos cambios están en desarrollo local.
 La conversión multitenant todavía no está lista para publicarse con varios locales.
 
 ## Alta de clientes
@@ -30,15 +30,45 @@ local. No están preparados para ejecutarse directamente sobre el hosting.
 | `07_Local_TurnosPorBarberia.sql` | Barbería obligatoria en turnos y claves compuestas con cliente, barbero y servicio. |
 | `08_Local_CuentasYClientesPorBarberia.sql` | Barbería obligatoria en fichas, perfiles coherentes y clave compuesta entre cuenta y ficha. |
 | `09_Local_EnlacesDeRegistro.sql` | Slug público con formato válido y unicidad por local. |
+| `10_Local_RecuperacionContrasenas.sql` | Versión de credenciales, recuperación de uso único, límites de solicitud y cola de correo. |
 
 Los scripts conservan datos existentes y se pueden repetir. Si detectan relaciones
 incoherentes, abortan el cambio. El esquema previo de barberías y asignación de
 `BarberiaId` se preparó manualmente; falta versionar esos pasos antes de preparar
 una migración completa del hosting.
 
-El enlace de registro local de la barbería BarberUP es `/b/barberup/registro`.
-No se desplegó este enlace en producción. El inicio público por barbería todavía
-requiere su propio contexto y sus consultas filtradas.
+Los enlaces locales de BarberUP son `/b/barberup` y `/b/barberup/registro`.
+Estos cambios no se desplegaron en producción.
+
+## Inicio, catálogo, cuenta y navegación web
+
+- Inicio, Servicios, Ingresar, Reservar, Mi cuenta y Registro exitoso tienen rutas
+  bajo `/b/{slug}`. El menú y las selecciones conservan ese destino.
+- Las páginas públicas muestran únicamente servicios y barberos activos del local
+  del enlace. Una visita anónima a las rutas antiguas de Inicio o Servicios lleva
+  al ingreso general; nunca obtiene el primer local de la base por defecto.
+- Una cuenta local no puede utilizar las pantallas de otro slug. Las rutas antiguas
+  autenticadas obtienen el local de la cuenta, sin aceptar `BarberiaId` de la URL.
+- `PaginaBarberia` centraliza la resolución del local, la comprobación de la sesión,
+  el token de formulario por cuenta/local y respuestas sin caché. También se aplica
+  a las páginas del personal. Las sesiones anteriores al cambio deben ingresar de
+  nuevo porque ahora incluyen `UsuarioId`.
+- `SesionBarberia` vuelve a consultar cuenta, perfil, ficha y local activo en SQL
+  en cada petición. El método AJAX de búsqueda de clientes utiliza la misma
+  comprobación, ya que no ejecuta el ciclo de vida de una página WebForms.
+- El historial exige cliente y barbería en SQL y verifica las relaciones del turno.
+  La disponibilidad exige un barbero activo del local. Se quitaron las consultas
+  generales de clientes, servicios y barberos que ya no tenían consumidores.
+- La selección previa del servicio se vincula a su barbería y se conserva al
+  ingresar en esa cuenta. Una cuenta de otro local no reutiliza esa selección.
+
+Verificación de este bloque: 63 comprobaciones HTTP correctas contra IIS Express
+y SQL Server reales, con cuentas creadas por el registro público y dos reservas
+confirmadas mediante los formularios. Cuatro comprobaciones adicionales en Datos
+validaron el historial propio, el rechazo del historial ajeno y la ausencia de
+horarios para un barbero ajeno o inactivo. El resultado está en
+`Pruebas/RegistroHttp/resultado-web-2026-12-14.json`; incluye los recuentos de SQL
+sin claves, cookies ni tokens.
 
 ## Verificación realizada
 
@@ -73,24 +103,118 @@ podía cambiar su identificador entre GET y POST. Se corrigió persistiendo un t
 en la sesión y combinándolo con el slug para `ViewStateUserKey`, sin desactivar
 la validación MAC.
 
-**Sigue pendiente el alta exitosa por HTTP desde Recepción o Administración.**
+El alta exitosa por HTTP desde Recepción quedó verificada después en
+`Pruebas/TotalManagerHttp`; el recorrido equivalente de Administración no se
+probó por separado.
 Estas pruebas del registro público no certifican ausencia total de fugas ni
-completan los pendientes de API, catálogos y otras superficies indicados abajo.
+completan los pendientes de otras superficies indicados abajo.
+
+## API de servicios
+
+- El token incluye `barberia_id` obtenido de la cuenta en SQL. Las lecturas del
+  catálogo ahora requieren autenticación, igual que las modificaciones.
+- La autorización vuelve a comprobar la cuenta, ficha activa, local y rol en cada
+  petición. Rechaza claims ausentes, duplicados o incompatibles y permisos antiguos
+  tras un cambio de rol, local o estado.
+- `ContextoBarberia` es una dependencia por petición y solo se establece después
+  de autorizar. SQL exige ese contexto en todas las operaciones y filtra también
+  el estado activo del local. Los campos JSON, headers y parámetros no sustituyen
+  al propietario. Los IDs ajenos responden `404` y las respuestas no se cachean.
+- TotalManager no recibe un local por defecto ni acceso implícito a sus catálogos.
+  Su futura gestión global requiere operaciones y una política explícitas.
+- La política por defecto y de respaldo exige el contexto de local. El login y
+  la documentación de desarrollo son las excepciones anónimas explícitas.
+
+Verificación: 107 pruebas habituales correctas y una prueba explícita con SQL
+real para CRUD de servicios. Esta última usa cuentas de autorización en memoria
+y crea y elimina su propia base; no modifica cuentas reales.
+
+Además, 29 comprobaciones HTTP del recorrido web y API pasaron contra servidores
+reales: cuentas Cliente creadas mediante formularios, login de la API contra SQL,
+tokens reales y catálogo de dos locales. `Pruebas/RegistroHttp/resultado-api-2026-12-14.json`
+registra el resultado, sin claves ni tokens. La comprobación SQL posterior conservó
+tres cuentas, tres fichas y ambos catálogos, sin relaciones ajenas. Se eliminaron
+las bases de prueba y se detuvieron sus servidores.
+
+## Fotos y archivos
+
+- Las fotos del equipo son contenido público del catálogo. Su edición exige
+  Administración del local y una fila de barbero consultada por ID y barbería.
+- Se quitó `hfFotoActual`: el formulario no puede elegir la ruta que se conserva.
+  La foto anterior proviene de la fila propia en SQL. La capa Datos rechaza nuevas
+  rutas de otra barbería y la sustitución por una foto anterior de otra fila.
+- Las nuevas cargas se guardan bajo `Imagenes/Barberos/{BarberiaId}/{GUID}.jpg`.
+  El nombre original no determina el destino. Se decodifica el JPG/PNG completo,
+  se limita tamaño y dimensiones, se aplica orientación y se genera un JPG de
+  hasta 1600 píxeles de lado, sin EXIF ni otros metadatos del archivo de entrada.
+- Un archivo nuevo no confirmado se elimina al salir de la operación. Se comprueban
+  duplicados y pertenencia del barbero antes de crear el archivo. Las fotos anteriores
+  no se borran automáticamente, para conservar referencias existentes.
+- Inicio, Mi cuenta y Gestión comparten la validación de rutas antes de mapearlas.
+  No aceptan URLs externas, traversal ni carpetas de fotos de otro local.
+- Las fotos antiguas siguen siendo públicas y mantienen compatibilidad con sus
+  rutas anteriores. No se movieron ni modificaron esos archivos automáticamente.
+- Las carpetas de cargas están fuera de Git. En el despliegue deben conservarse
+  y respaldarse junto con la base: no activar la eliminación de archivos existentes
+  ni sobrescribirlas con una copia anterior. Las cargas nuevas no se incluyen
+  automáticamente en la publicación de código.
+
+Verificación: compilación correcta; 43 pruebas de archivos y SQL reales mediante
+`Pruebas/FotosBarberos`; siete comprobaciones HTTP locales del inicio, imagen pública,
+bloqueo de configuración, DLL, código, proyecto y listado de fotos. La base y carpeta
+temporales se eliminaron. La carga multipart con una cuenta de Administración creada
+por el panel quedó verificada después en `Pruebas/TotalManagerHttp`, junto con la
+edición sin cargar otra foto y el rechazo de un ID de barbero ajeno.
+
+## TotalManager
+
+- El login reconoce el perfil global y dirige a `TotalManager.aspx`. Su página base
+  exige una cuenta global vigente en SQL, sin barbería ni ficha. Tiene un token de
+  formulario por sesión/cuenta y respuestas sin caché.
+- Solo la herramienta del operador crea el primer TotalManager, una vez y con hash.
+  No hay inicialización web pública, credenciales por defecto ni promoción de cuentas
+  existentes. El acceso real de la dueña ya se configuró localmente mediante la
+  herramienta del operador; no se registró su contraseña en archivos.
+- El panel lista locales, crea el local con Administración y Recepción opcional, y
+  permite pausarlo o reactivarlo. No borra sus datos ni permite usar un correo ocupado.
+- «Ver datos y cuentas del local» muestra los correos del equipo y los recuentos de
+  clientes, barberos, servicios y turnos. La consulta global exige TotalManager y
+  mantiene la agrupación por barbería. El modelo no contiene hashes ni contraseñas.
+- El formulario convierte el enlace a minúsculas y enfoca los avisos después de una
+  validación para que el alta no parezca exitosa cuando todavía falta corregirla.
+- `GestionBarberiasDatos` vuelve a exigir el perfil global dentro de cada transacción.
+  El alta de local y personal es atómica; SQL asigna el mismo ID de local y perfiles
+  fijos. TotalManager no obtiene acceso implícito al trabajo de una barbería.
+- La pausa deja sin acceso a las sesiones locales y oculta el enlace público. La
+  reactivación permite iniciar sesión otra vez. Otros locales conservan su acceso.
+
+43 comprobaciones reales de herramienta, SQL y HTTP en `Pruebas/TotalManagerHttp`
+verificaron el recorrido completo, pausas, perfiles, formularios cruzados, revocación
+y rollback al fallar la segunda cuenta. También completaron la carga multipart de
+fotos y el alta de clientes desde Recepción. Se eliminaron los recursos de prueba.
+El panel está local y no se desplegó. La inspección visual de navegador está pendiente:
+la revisión automática bloqueó la captura con Chrome sin indicar un motivo específico.
 
 ## Pendientes antes de habilitar varios locales
 
-- Filtrar la API: `ConsultaServiciosSql` y `ConsultaUsuariosSql` aún tienen
-  consultas generales y el JWT aún necesita el contexto de barbería.
-- Resolver la barbería en Inicio y Servicios y eliminar sus consultas globales.
-- Exigir barbería en las consultas de Mi cuenta y en la disponibilidad de turnos.
-  Quitar sobrecargas generales de Datos cuando se adapten sus consumidores.
-- Revisar archivos, fotos, cachés, sesiones, exportaciones y mensajes de error
-  como superficies de aislamiento, con pruebas de acceso entre locales.
+La recuperación local se verificó el 15/12/2026 con 43 comprobaciones HTTP/SQL en
+`Pruebas/RecuperacionHttp`, 43 regresiones de TotalManager y 114 pruebas habituales
+de la API. La dueña completó la configuración privada del SMTP local y confirmó
+la recepción real del enlace, el cambio de contraseña y el nuevo ingreso.
+Los recordatorios todavía no están implementados y falta preparar la ejecución
+del procesador en producción.
+
+- Completar los recorridos restantes del personal (por ejemplo, el alta de clientes
+  desde Administración) y revisar cachés, sesiones, exportaciones y mensajes de error
+  como superficies de aislamiento.
 - El correo de acceso sigue siendo globalmente único. Hay que definir y probar
   el modelo de identidad para clientes de varios locales antes de cambiar esa
   restricción; cambiarla sola volvería ambiguo el login actual de la API.
-- Implementar el panel TotalManager y el alta de administradores y recepcionistas
-  sin permitir que un administrador local cree o asigne cuentas de otro local.
+- Completar la gestión posterior de empleados y revisar visualmente el panel TotalManager.
+- Llevar la recuperación local verificada al hosting y construir los recordatorios
+  conforme a `PLAN_Correos.md`, con configuración privada y verificación del
+  programador del hosting. El cambio de contraseña invalida
+  sesiones Web y JWT anteriores mediante `VersionCredenciales`.
 - Mantener pruebas reproducibles de aislamiento, ejecutar pruebas HTTP con
   identidades de al menos dos barberías y preparar una migración completa y
   verificada antes del despliegue.

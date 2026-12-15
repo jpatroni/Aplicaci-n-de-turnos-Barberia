@@ -23,7 +23,7 @@ builder.Services.AddProblemDetails(opciones =>
     };
 });
 
-builder.Services.AddScoped<ConsultaUsuariosSql>();
+builder.Services.AddScoped<IConsultaUsuarios, ConsultaUsuariosSql>();
 builder.Services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
 
 builder.Services.AddScoped<
@@ -45,7 +45,7 @@ app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
     app.UseSwaggerUI(opciones =>
     {

@@ -9,16 +9,13 @@ using System.Globalization;
 using Datos;
 using System.Data.SqlClient;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class AgendaRecepcion : System.Web.UI.Page
+    public partial class AgendaRecepcion : PaginaBarberia
     {
-        private int BarberiaId
-        {
-            get { return (int)Session["BarberiaId"]; }
-        }
 
         // aca vamsoa   ver si el usuario tien permiso para entrar en la agenda
         private bool TieneAcceso()
@@ -42,6 +39,7 @@ namespace Aplicación_de_turnos_Barberia
 
         protected override void OnPreInit(EventArgs e)
         {
+            base.OnPreInit(e);
            if(!TieneAcceso())
             {
                 // aca ni el usuarin  no inicio sesion lo mandamos al login 
@@ -64,7 +62,6 @@ namespace Aplicación_de_turnos_Barberia
                     "No se pudo identificar la barbería de tu cuenta.");
             }
 
-            base.OnPreInit(e);
         }
 
 

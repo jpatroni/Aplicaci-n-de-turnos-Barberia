@@ -18,6 +18,10 @@ namespace Barberia.Api.Seguridad
 
         public string Generar(UsuarioAutenticacion usuario)
         {
+            if (usuario.Id <= 0
+                || (usuario.Perfil == 4 ? usuario.BarberiaId.HasValue : usuario.BarberiaId is not > 0))
+                throw new InvalidOperationException("La cuenta no tiene un contexto válido para generar un token.");
+
             DateTime ahora = DateTime.UtcNow;
 
             var token = new JwtSecurityToken(
@@ -32,38 +36,27 @@ namespace Barberia.Api.Seguridad
         }
 
 
-        private string ObtenerRol(int perfil)
+        private List<Claim> CrearClaims(UsuarioAutenticacion usuario)
         {
-            switch (perfil)
+            var claims = new List<Claim>
             {
-                case 1:
-                    return RolesUsuario.Cliente;
-
-                case 2:
-                    return RolesUsuario.Administrador;
-
-                case 3:
-                    return RolesUsuario.Recepcionista;
-
-                default:
-                    throw new InvalidOperationException(
-                        "El perfil de la cuenta no es válido.");
-            }
-        }
-
-
-        private Claim[] CrearClaims(UsuarioAutenticacion usuario)
-        {
-            return new Claim[]
-            {
+                new Claim(BarberiaAutorizadaHandler.ClaimVersion,
+                    usuario.VersionCredenciales.ToString(CultureInfo.InvariantCulture)),
                 new Claim(
                     JwtRegisteredClaimNames.Sub,
                     usuario.Id.ToString(CultureInfo.InvariantCulture)),
 
                 new Claim(
                     ClaimTypes.Role,
-                    ObtenerRol(usuario.Perfil))
+                    RolesUsuario.Obtener(usuario.Perfil)
+                        ?? throw new InvalidOperationException("El perfil de la cuenta no es válido."))
             };
+
+            if (usuario.BarberiaId is int barberiaId)
+                claims.Add(new Claim(BarberiaAutorizadaHandler.ClaimBarberia,
+                    barberiaId.ToString(CultureInfo.InvariantCulture)));
+
+            return claims;
         }
         private SigningCredentials CrearCredencialesFirma()
         {

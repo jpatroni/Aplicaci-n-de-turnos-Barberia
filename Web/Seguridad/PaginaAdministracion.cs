@@ -5,18 +5,12 @@ using Dominio;
 
 namespace Aplicación_de_turnos_Barberia.Seguridad
 {
-    public class PaginaAdministracion : Page
+    public class PaginaAdministracion : PaginaBarberia
     {
-        protected int BarberiaId
-        {
-            get
-            {
-                return (int)Session["BarberiaId"];
-            }
-        }
         // Verifica el permiso antes de consultar datos o ejecutar botones.
         protected override void OnPreInit(EventArgs e)
         {
+            base.OnPreInit(e);
             if (!(Session["PerfilUsuario"] is PerfilUsuario perfil)
                 || perfil != PerfilUsuario.Administrador)
             {
@@ -33,7 +27,6 @@ namespace Aplicación_de_turnos_Barberia.Seguridad
                     "No se pudo identificar la barbería de tu cuenta.");
             }
 
-            base.OnPreInit(e);
         }
     }
 }

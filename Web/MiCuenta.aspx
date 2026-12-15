@@ -10,7 +10,7 @@
             <asp:Panel ID="pnlCuenta" runat="server" Visible="false">
                 <header class="cuenta-bienvenida">
                     <div>
-                        <p class="cuenta-contexto">Mi cuenta</p>
+                        <p class="cuenta-contexto">Mi cuenta · <%= NombreBarberia %></p>
                         <h1>Hola, <asp:Label ID="lblNombre" runat="server" /></h1>
                         <p>Consultá tus próximos turnos, revisá tu historial o elegí un servicio para tu próxima visita.</p>
                     </div>
@@ -94,7 +94,7 @@
                 <section class="cuenta-seccion cuenta-servicios-seccion" id="servicios-disponibles" aria-labelledby="tituloServiciosCuenta">
                     <div class="cuenta-titulo-seccion">
                         <div><h2 id="tituloServiciosCuenta">Elegí tu próxima visita</h2><p>Servicios disponibles. Reservá con el barbero y el horario que prefieras.</p></div>
-                        <asp:HyperLink runat="server" NavigateUrl="~/Servicios.aspx" Text="Ver catálogo" CssClass="cuenta-enlace" />
+                        <a href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoServicios %>" class="cuenta-enlace">Ver catálogo</a>
                     </div>
                     <div class="cuenta-servicios">
                         <asp:Repeater ID="rptServicios" runat="server" OnItemCommand="rptServicios_ItemCommand">

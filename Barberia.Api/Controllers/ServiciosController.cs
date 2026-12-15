@@ -9,6 +9,10 @@ namespace Barberia.Api.Controllers
 {
     [ApiController]
     [Route("api/servicios")]
+    [Authorize(Policy = BarberiaAutorizadaHandler.Politica)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError,
         "application/problem+json")]
 
@@ -26,7 +30,7 @@ namespace Barberia.Api.Controllers
         [HttpGet]
         [EndpointSummary("Listar servicios activos")]
         [EndpointDescription(
-            "Devuelve los servicios activos. Permite filtrar por nombre.")]
+            "Requiere una cuenta activa. Devuelve solo servicios de su barbería y permite filtrar por nombre.")]
         [ProducesResponseType(
             typeof(List<ServicioRespuesta>),
             StatusCodes.Status200OK, "application/json")]
@@ -39,7 +43,7 @@ namespace Barberia.Api.Controllers
 
         [HttpGet("{id:int}")]
         [EndpointSummary("Buscar un servicio activo por ID")]
-        [EndpointDescription("Consulta un servicio activo por su identificador. El ID debe ser mayor que cero.")]
+        [EndpointDescription("Consulta un servicio activo de la barbería autenticada. El ID debe ser mayor que cero. Un ID de otro local responde 404.")]
         [ProducesResponseType(
             typeof(ServicioRespuesta),
             StatusCodes.Status200OK, "application/json")]
@@ -80,6 +84,8 @@ namespace Barberia.Api.Controllers
         public IActionResult Crear([FromBody] CrearServicioSolicitud solicitud)
         {
             int id = _catalogo.Crear(solicitud);
+            if (id <= 0)
+                return Forbid();
 
             return CreatedAtAction(
                 nameof(ObtenerPorId),

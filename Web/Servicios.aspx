@@ -4,7 +4,7 @@
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <div class="container servicios-pagina">
-        <header class="servicios-cabecera"><div><h1>Nuestros servicios</h1><p>Un corte, un retoque o un cambio de look. Elegí tu próxima visita.</p></div><a class="btn btn-borde" href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoTurnos %>">Consultar turnos</a></header>
+        <header class="servicios-cabecera"><div><h1>Nuestros servicios</h1><p><strong><%= NombreBarberia %></strong> · Elegí tu próxima visita.</p></div><a class="btn btn-borde" href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoTurnos %>">Consultar turnos</a></header>
         <div class="servicios-lista">
             <asp:Repeater ID="rptServicios" runat="server" OnItemCommand="rptServicios_ItemCommand">
                 <ItemTemplate>

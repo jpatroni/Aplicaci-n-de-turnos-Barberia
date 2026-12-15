@@ -5,6 +5,9 @@ using Datos;
 using Dominio;
 using System.IO;
 using System.Web;
+using System.Configuration;
+using System.Data.SqlClient;
+using Aplicación_de_turnos_Barberia.Archivos;
 
 namespace Aplicación_de_turnos_Barberia
 {
@@ -75,25 +78,7 @@ namespace Aplicación_de_turnos_Barberia
             txtApellido.Text = barbero.Apellido;
             txtEspecialidad.Text = barbero.Especialidad;
             txtDescripcion.Text = barbero.Descripcion;
-            string rutaFoto = barbero.FotoUrl ?? "";
-
-            if (rutaFoto.StartsWith("~/Imagenes/Barberos/",
-                StringComparison.OrdinalIgnoreCase)
-                && System.IO.File.Exists(Server.MapPath(rutaFoto)))
-            {
-                hfFotoActual.Value = rutaFoto;
-                imgFotoActual.ImageUrl = ResolveUrl(rutaFoto);
-            }
-            else
-            {
-                hfFotoActual.Value = "";
-                imgFotoActual.ImageUrl =
-                    "~/Imagenes/Barberos/sin-foto.png";
-            }
-
-            imgFotoActual.ImageUrl = string.IsNullOrWhiteSpace(barbero.FotoUrl)
-                ? "~/Imagenes/Barberos/sin-foto.png"
-                : barbero.FotoUrl;
+            imgFotoActual.ImageUrl = ObtenerFotoListado(barbero.FotoUrl);
 
             lblTituloFormulario.Text = "Modificación de Barbero";
 
@@ -105,75 +90,17 @@ namespace Aplicación_de_turnos_Barberia
             pnlFormulario.Visible = true;
         }
 
-        // Nuevo Barbero
-        protected void btnAlta_Click(object sender, EventArgs e)
-        {
-            if (!ValidarCampos())
-                return;
+        protected void btnAlta_Click(object sender, EventArgs e) { GuardarCambios(0); }
 
-            Barbero barbero;
-            if (!IntentarLeerFormulario(out barbero))
-                return;
-            BarberoDatos datos = new BarberoDatos();
-
-            if (ExisteDuplicado(barbero.Nombre,
-                                barbero.Apellido, 0))
-            {
-                MostrarMensaje(
-                    "Ya existe un barbero con ese nombre y apellido.");
-                return;
-            }
-
-            if (datos.Alta(barbero))
-            {
-                MostrarListado();
-                MostrarMensaje("Barbero registrado correctamente.");
-            }
-            else
-            {
-                MostrarMensaje("No se pudo registrar el barbero.");
-            }
-        }
-
-        // Modificara
         protected void btnModificacion_Click(object sender, EventArgs e)
         {
             int id;
-
-            if (!int.TryParse(hfIdBarbero.Value, out id))
+            if (!int.TryParse(hfIdBarbero.Value, out id) || id <= 0)
             {
                 MostrarMensaje("Primero seleccioná un barbero.");
                 return;
             }
-
-            if (!ValidarCampos())
-                return;
-
-            Barbero barbero;
-            if (!IntentarLeerFormulario(out barbero))
-                return;
-            barbero.Id = id;
-
-            BarberoDatos datos = new BarberoDatos();
-
-            // Validacion duplicado otro barbero
-            if (ExisteDuplicado(barbero.Nombre,
-                                barbero.Apellido, id))
-            {
-                MostrarMensaje(
-                    "Ya existe otro barbero con ese nombre y apellido.");
-                return;
-            }
-
-            if (datos.Modificacion(barbero))
-            {
-                MostrarListado();
-                MostrarMensaje("Barbero modificado correctamente.");
-            }
-            else
-            {
-                MostrarMensaje("No se encontró el barbero.");
-            }
+            GuardarCambios(id);
         }
 
         // BAJA: desactiva un barbero sin eliminarlo de DB
@@ -248,45 +175,62 @@ namespace Aplicación_de_turnos_Barberia
         }
 
         
-        // Convierte los errores de carga en avisos sin interrumpir la página.
-        private bool IntentarLeerFormulario(out Barbero barbero)
+        // La foto vigente se obtiene de la fila propia, nunca del formulario.
+        private void GuardarCambios(int id)
         {
-            barbero = null;
+            if (!ValidarCampos()) return;
             try
             {
-                barbero = ObtenerDatosFormulario();
-                return true;
+                var datos = new BarberoDatos();
+                Barbero actual = id == 0 ? null : datos.BuscarPorId(id, BarberiaId);
+                if (id != 0 && actual == null)
+                {
+                    MostrarMensaje("No se encontró el barbero.");
+                    return;
+                }
+                Barbero barbero = LeerTextos(id);
+                if (ExisteDuplicado(barbero.Nombre, barbero.Apellido, id))
+                {
+                    MostrarMensaje("Ya existe otro barbero con ese nombre y apellido.");
+                    return;
+                }
+                using (FotoNueva foto = CrearFotoNueva())
+                {
+                    barbero.FotoUrl = foto == null ? (actual == null ? "" : actual.FotoUrl) : foto.RutaVirtual;
+                    bool guardado = id == 0 ? datos.Alta(barbero) : datos.Modificacion(barbero);
+                    if (!guardado)
+                    {
+                        MostrarMensaje("No se pudo guardar el barbero. Actualizá el listado.");
+                        return;
+                    }
+                    if (foto != null) foto.Confirmar();
+                }
+                MostrarListado();
+                MostrarMensaje(id == 0 ? "Barbero registrado correctamente." : "Barbero modificado correctamente.");
             }
-            catch (ArgumentException ex)
-            {
-                MostrarMensaje(ex.Message);
-            }
-            catch (IOException ex)
-            {
-                Trace.Warn("FotoBarbero", "No se pudo guardar la imagen.", ex);
-                MostrarMensaje("No se pudo guardar la foto. Volvé a seleccionarla e intentá nuevamente.");
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                Trace.Warn("FotoBarbero", "Sin permiso para guardar imágenes.", ex);
-                MostrarMensaje("No se pudo guardar la foto por un problema de permisos.");
-            }
-            return false;
+            catch (ArgumentException ex) { MostrarMensaje(ex.Message); }
+            catch (IOException ex) { MostrarErrorGuardado(ex); }
+            catch (UnauthorizedAccessException ex) { MostrarErrorGuardado(ex); }
+            catch (SqlException ex) { MostrarErrorGuardado(ex); }
+            catch (ConfigurationErrorsException ex) { MostrarErrorGuardado(ex); }
         }
-        private Barbero ObtenerDatosFormulario()
+
+        private void MostrarErrorGuardado(Exception error)
+        {
+            Trace.Warn("Barbero", "No se pudo guardar el barbero o su foto.", error);
+            MostrarMensaje("No se pudieron guardar los cambios. Intentá nuevamente.");
+        }
+
+        private Barbero LeerTextos(int id)
         {
             return new Barbero
             {
-                BarberiaId = this.BarberiaId,
-                Nombre = txtNombre.Text.Trim(),
-                Apellido = txtApellido.Text.Trim(),
-                Especialidad = txtEspecialidad.Text.Trim(),
-                Descripcion = txtDescripcion.Text.Trim(),
-                FotoUrl = GuardarFoto(hfFotoActual.Value)
+                Id = id, BarberiaId = BarberiaId,
+                Nombre = txtNombre.Text.Trim(), Apellido = txtApellido.Text.Trim(),
+                Especialidad = txtEspecialidad.Text.Trim(), Descripcion = txtDescripcion.Text.Trim()
             };
         }
 
-        
         private bool ValidarCampos()
         {
             if (string.IsNullOrWhiteSpace(txtNombre.Text) ||
@@ -307,7 +251,6 @@ namespace Aplicación_de_turnos_Barberia
             txtApellido.Text = "";
             txtEspecialidad.Text = "";
             txtDescripcion.Text = "";
-            hfFotoActual.Value = "";
             imgFotoActual.ImageUrl = ResolveUrl("~/Imagenes/Barberos/sin-foto.png");
             imgFotoActual.Visible = true;
             dgvBarberos.SelectedIndex = -1;
@@ -327,93 +270,18 @@ namespace Aplicación_de_turnos_Barberia
                 "d-block alert alert-info mb-3";
         }
 
-        private string GuardarFoto(string fotoActual)
+        private FotoNueva CrearFotoNueva()
         {
-            if (!fuFoto.HasFile)
-                return fotoActual;
-
-            const int maxBytes = 15 * 1024 * 1024;
-
-            if (fuFoto.PostedFile.ContentLength > maxBytes ||
-                fuFoto.PostedFile.ContentLength == 0)
-                throw new ArgumentException("La foto debe pesar entre 1 byte y 15 MB.");
-
-            string extension = Path.GetExtension(fuFoto.FileName)
-                .ToLowerInvariant();
-
-            if (extension != ".jpg" &&
-                extension != ".jpeg" &&
-                extension != ".png")
-                throw new ArgumentException("Solo se permiten imágenes JPG o PNG.");
-
-            byte[] firma = new byte[8];
-
-            Stream archivo = fuFoto.PostedFile.InputStream;
-            long posicion = archivo.Position;
-            try
-            {
-                if (archivo.Read(firma, 0, firma.Length) < firma.Length)
-                    throw new ArgumentException("El archivo no es una imagen válida.");
-            }
-
-            finally
-            {
-                archivo.Position = posicion;
-            }
-
-            bool jpeg = firma[0] == 0xFF &&
-                        firma[1] == 0xD8 &&
-                        firma[2] == 0xFF;
-
-            bool png = firma[0] == 0x89 &&
-                       firma[1] == 0x50 &&
-                       firma[2] == 0x4E &&
-                       firma[3] == 0x47 &&
-                       firma[4] == 0x0D &&
-                       firma[5] == 0x0A &&
-                       firma[6] == 0x1A &&
-                       firma[7] == 0x0A;
-
-            if ((!jpeg && !png) ||
-                (extension == ".png" && !png) ||
-                (extension != ".png" && !jpeg))
-                throw new ArgumentException("El archivo no es una imagen JPG o PNG válida.");
-
-            string carpeta = Server.MapPath("~/Imagenes/Barberos/");
-            Directory.CreateDirectory(carpeta);
-
-            string nombre = Guid.NewGuid().ToString("N") + extension;
-            string ruta = Path.Combine(carpeta, nombre);
-
-            fuFoto.SaveAs(ruta);
-
-            return "~/Imagenes/Barberos/" + nombre;
+            if (!fuFoto.HasFile) return null;
+            var almacen = new AlmacenFotosBarberos(Server.MapPath("~/Imagenes/Barberos/"));
+            return almacen.Guardar(fuFoto.PostedFile.InputStream, fuFoto.PostedFile.ContentLength,
+                fuFoto.FileName, BarberiaId);
         }
 
         protected string ObtenerFotoListado(object fotoUrl)
         {
-            string ruta = Convert.ToString(fotoUrl);
-            string predeterminada = "~/Imagenes/Barberos/sin-foto.png";
-
-            if (string.IsNullOrWhiteSpace(ruta))
-                return ResolveUrl(predeterminada);
-
-            if (ruta.StartsWith("~/Imagenes/Barberos/",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    if (File.Exists(Server.MapPath(ruta)))
-                        return ResolveUrl(ruta);
-                }
-                catch
-                {
-                    return ResolveUrl(predeterminada);
-                }
-            }
-
-            return ResolveUrl(predeterminada);
+            return ResolveUrl(AlmacenFotosBarberos.RutaParaMostrar(Convert.ToString(fotoUrl),
+                BarberiaId, ruta => File.Exists(Server.MapPath(ruta))));
         }
-
     }
 }

@@ -27,7 +27,7 @@ namespace Barberia.Api.Controllers
         [HttpPost("login")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [EndpointSummary("Iniciar sesión y obtener un token")]
-        [EndpointDescription("Usá el correo y la contraseña de una cuenta existente. Los datos del ejemplo deben reemplazarse. Copiá el campo token de la respuesta y pegalo en Authorize. El rol se obtiene de la cuenta guardada en SQL; no se envía en la solicitud.")]
+        [EndpointDescription("Usá el correo y la contraseña de una cuenta existente. Copiá el token de la respuesta y pegalo en Authorize. El rol y barberiaId se obtienen de SQL y no se eligen en la solicitud. Las cuentas locales deben pertenecer a una barbería activa; TotalManager es global.")]
         [ProducesResponseType(typeof(IniciarSesionRespuesta), StatusCodes.Status200OK, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
         [ProducesResponseType(typeof(string), StatusCodes.Status401Unauthorized, "text/plain")]
@@ -49,6 +49,7 @@ namespace Barberia.Api.Controllers
                 Id = usuario.Id,
                 Email = usuario.Email,
                 Perfil = usuario.Perfil,
+                BarberiaId = usuario.BarberiaId,
                 Token = _generadorTokens.Generar(usuario)
             });
         }

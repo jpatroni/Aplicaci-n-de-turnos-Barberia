@@ -10,43 +10,11 @@ namespace Datos
     public class TurnoDatos
     {
         
-        public List<DateTime> ListarHorariosOcupados(int barberoId, DateTime fecha)
-        {
-            List<DateTime> horarios = new List<DateTime>();
-
-            using (SqlConnection conexion = ConexionDatos.CrearConexion())
-            {
-                string consulta = @"
-                    SELECT FechaHora
-                    FROM dbo.Turnos
-                    WHERE BarberoId = @BarberoId
-                    AND FechaHora >= @Inicio
-                    AND FechaHora < @Fin
-                    AND Estado IN ('Confirmado')
-                    ORDER BY FechaHora";
-
-                using (SqlCommand comando = new SqlCommand(consulta, conexion))
-                {
-                    comando.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
-                    comando.Parameters.Add("@Inicio", SqlDbType.DateTime2).Value = fecha.Date;
-                    comando.Parameters.Add("@Fin", SqlDbType.DateTime2).Value = fecha.Date.AddDays(1);
-
-                    conexion.Open();
-
-                    using (SqlDataReader lector = comando.ExecuteReader())
-                    {
-                        while (lector.Read())
-                        {
-                            horarios.Add((DateTime)lector["FechaHora"]);
-                        }
-                    }
-                }
-            }
-            return horarios;
-        }
         public List<DateTime> ObtenerHorariosDisponibles(
-            int barberoId, DateTime fecha, int duracionMinutos)
+            int barberoId, DateTime fecha, int duracionMinutos, int barberiaId)
         {
+            if (barberiaId <= 0) throw new ArgumentOutOfRangeException(nameof(barberiaId));
+            if (barberoId <= 0) throw new ArgumentOutOfRangeException(nameof(barberoId));
             List<DateTime> disponibles = new List<DateTime>();
 
             if (duracionMinutos <= 0)
@@ -72,8 +40,8 @@ namespace Datos
                 string consulta = @"
             SELECT t.FechaHora, s.DuracionMinutos
             FROM dbo.Turnos t
-            INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id
-            WHERE t.BarberoId = @BarberoId
+            INNER JOIN dbo.Servicios s ON t.ServicioId = s.Id AND t.BarberiaId = s.BarberiaId
+            WHERE t.BarberiaId = @BarberiaId AND t.BarberoId = @BarberoId
               AND t.FechaHora >= @Inicio
               AND t.FechaHora < @Fin
               AND t.Estado IN ('Confirmado')";
@@ -81,10 +49,22 @@ namespace Datos
                 using (SqlCommand comando = new SqlCommand(consulta, conexion))
                 {
                     comando.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
+                    comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                     comando.Parameters.Add("@Inicio", SqlDbType.DateTime2).Value = fecha.Date;
                     comando.Parameters.Add("@Fin", SqlDbType.DateTime2).Value = fecha.Date.AddDays(1);
 
                     conexion.Open();
+
+                    const string sqlBarbero = @"
+                        SELECT COUNT(*) FROM dbo.Barberos b
+                        INNER JOIN dbo.Barberias local ON local.Id = b.BarberiaId AND local.Activo = 1
+                        WHERE b.Id = @BarberoId AND b.BarberiaId = @BarberiaId AND b.Activo = 1;";
+                    using (var validar = new SqlCommand(sqlBarbero, conexion))
+                    {
+                        validar.Parameters.Add("@BarberoId", SqlDbType.Int).Value = barberoId;
+                        validar.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
+                        if ((int)validar.ExecuteScalar() != 1) return disponibles;
+                    }
 
                     using (SqlDataReader lector = comando.ExecuteReader())
                     {
@@ -349,8 +329,9 @@ namespace Datos
         }
 
         // El identificador del cliente lo obtiene la página de su sesión, nunca de la URL.
-        public List<Turno> ListarPorCliente(int clienteId)
+        public List<Turno> ListarPorCliente(int clienteId, int barberiaId)
         {
+            if (barberiaId <= 0) throw new ArgumentOutOfRangeException(nameof(barberiaId));
             var turnos = new List<Turno>();
             if (clienteId <= 0)
                 return turnos;
@@ -360,14 +341,17 @@ namespace Datos
                        b.Nombre AS BarberoNombre, b.Apellido AS BarberoApellido, b.FotoUrl AS BarberoFoto,
                        s.Id AS ServicioId, s.Nombre AS ServicioNombre, s.DuracionMinutos, s.Activo
                 FROM dbo.Turnos t
-                INNER JOIN dbo.Barberos b ON b.Id = t.BarberoId
-                INNER JOIN dbo.Servicios s ON s.Id = t.ServicioId
-                WHERE t.ClienteId = @ClienteId
+                INNER JOIN dbo.Barberos b ON b.Id = t.BarberoId AND b.BarberiaId = t.BarberiaId
+                INNER JOIN dbo.Servicios s ON s.Id = t.ServicioId AND s.BarberiaId = t.BarberiaId
+                INNER JOIN dbo.Clientes c ON c.Id = t.ClienteId AND c.BarberiaId = t.BarberiaId AND c.Activo = 1
+                INNER JOIN dbo.Barberias local ON local.Id = t.BarberiaId AND local.Activo = 1
+                WHERE t.ClienteId = @ClienteId AND t.BarberiaId = @BarberiaId
                 ORDER BY t.FechaHora DESC, t.Id DESC;";
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
                 comando.Parameters.Add("@ClienteId", SqlDbType.Int).Value = clienteId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
                 conexion.Open();
                 using (var lector = comando.ExecuteReader())
                 {

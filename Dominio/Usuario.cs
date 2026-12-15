@@ -9,6 +9,7 @@ namespace Dominio
     public class Usuario // recorda a clase que representa la cuenta con la que alguien inicia sesión
     {
         public int Id { get; set; }
+        public int VersionCredenciales { get; set; }
         public PerfilUsuario Perfil { get; set; }
         public int? ClienteId { get; set; }
         public string PasswordHash { get; set; } = string.Empty;

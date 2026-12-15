@@ -44,11 +44,9 @@ Con la API ejecutándose en desarrollo:
 
 La pantalla muestra las seis operaciones del catálogo y del login. El ejemplo `WeatherForecast` de la plantilla queda fuera de la documentación de la barbería.
 
-Para consultar sin iniciar sesión:
-
-1. Desplegar **GET /api/servicios**.
-2. Elegir **Try it out**. El filtro `nombre` es opcional; se puede dejar vacío.
-3. Pulsar **Execute**. La respuesta `200` contiene los servicios activos.
+Todas las operaciones de `/api/servicios`, incluidas las consultas GET, requieren
+un token de una cuenta activa de la barbería. El catálogo público por enlace será
+una operación separada; estas direcciones no devuelven un catálogo global.
 
 Para usar un token:
 
@@ -56,7 +54,7 @@ Para usar un token:
 2. Reemplazar el correo y la contraseña del ejemplo por los de una cuenta existente. El ejemplo no contiene credenciales reales.
 3. Pulsar **Execute**. Si las credenciales son correctas, copiar solamente el valor de `token`, sin comillas.
 4. Pulsar **Authorize**, pegar el token sin escribir `Bearer` y confirmar con **Authorize**. La herramienta agrega el prefijo al enviar la solicitud.
-5. Cerrar el cuadro y probar una operación. Las modificaciones exigen un token de Administrador, no de Cliente ni de Recepcionista.
+5. Cerrar el cuadro y probar una operación. GET devuelve solo servicios activos de la barbería de esa cuenta. Las modificaciones exigen Administrador de ese mismo local.
 6. Si vence el token, iniciar sesión nuevamente. Para probar sin token, usar **Authorize → Logout**.
 
 Una prueba de permisos que no cambia datos consiste en consultar primero un ID inexistente con GET y luego enviar PUT con ese mismo ID y datos válidos. Sin token responde `401`; con un token de Cliente o Recepcionista, `403`; con uno de Administrador, `404`, porque el acceso pasó pero el servicio no existe. Un PUT válido sobre un ID existente sí modifica el servicio, y DELETE lo marca inactivo.
@@ -76,34 +74,61 @@ Swagger y el documento se publican solamente en el entorno Development. Los atri
 }
 ```
 
-2. Un ingreso correcto devuelve `200` con `id`, `email`, `perfil` y `token`. Las credenciales incorrectas devuelven `401` con un mensaje común. Nunca se devuelve el hash ni la clave de firma.
+2. Un ingreso correcto devuelve `200` con `id`, `email`, `perfil`, `barberiaId` y `token`. Las credenciales incorrectas devuelven `401` con un mensaje común. Nunca se devuelve el hash ni la clave de firma.
 3. Copiar solamente el valor de `token`.
 4. En la solicitud a proteger, elegir **Authorization → Bearer Token** y pegarlo en **Token**. Postman enviará `Authorization: Bearer <token>`.
 
 | Solicitud | Acceso | Resultado correcto |
 | --- | --- | --- |
-| `GET /api/servicios` | Público | `200` |
-| `GET /api/servicios/{id}` | Público | `200` o `404` |
+| `GET /api/servicios` | Cuenta activa del local | `200` con su catálogo |
+| `GET /api/servicios/{id}` | Cuenta activa del local | `200` o `404` |
 | `POST /api/autenticacion/login` | Público | `200` con el token, o `401` |
 | `POST /api/servicios` | Administrador | `201` |
 | `PUT /api/servicios/{id}` | Administrador | `204` o `404` |
 | `DELETE /api/servicios/{id}` | Administrador | `204` o `404` |
 
-Sin token, o con uno inválido o vencido, las modificaciones responden `401`. Con un token válido de Cliente o Recepcionista, responden `403`. Los datos inválidos de un administrador siguen respondiendo `400`. La baja conserva el registro con `Activo = 0`.
+Sin token, o con uno inválido o vencido, las operaciones del catálogo responden
+`401`. Un token firmado sin contexto válido responde `403`. Cliente y Recepcionista
+pueden consultar su catálogo, pero sus modificaciones responden `403`. Un ID de
+otro local responde el mismo `404` que uno inexistente. La baja conserva el registro
+con `Activo = 0`. Los datos inválidos de un administrador autorizado responden `400`.
 
-Los roles se obtienen del perfil guardado en SQL: Cliente = 1, Administrador = 2, Recepcionista = 3. El login no acepta un rol enviado por el cliente.
+Los roles y la barbería se obtienen de SQL: Cliente = 1, Administrador = 2,
+Recepcionista = 3 y TotalManager = 4. El login no utiliza roles ni propietarios
+enviados por el cliente. TotalManager conserva `barberiaId = null`; su token no
+concede acceso implícito a los catálogos locales. Su gestión global tendrá una
+política y operaciones explícitas propias.
 
-La validación comprueba firma HMAC-SHA256, emisor, audiencia y vencimiento, sin margen adicional de tiempo. La firma protege la integridad del token, pero no cifra su contenido. El token conserva sus permisos hasta vencer; este ejemplo no incorpora renovación ni revocación de tokens.
+La validación comprueba firma HMAC-SHA256, emisor, audiencia y vencimiento, sin
+margen adicional de tiempo. La firma protege la integridad del token, pero no cifra
+su contenido. Los tokens locales incluyen `sub`, rol y `barberia_id`. En cada petición,
+la autorización vuelve a consultar la cuenta y verifica que el local y su ficha
+sigan activos, y que usuario, rol y barbería coincidan con el token. Un cambio de
+rol o local invalida sus permisos anteriores. No se incorpora renovación ni una
+lista de revocación de tokens individuales.
+
+El correo de acceso sigue siendo globalmente único. No se cambió esa restricción:
+se necesita un diseño de identidad y membresías antes de admitir el mismo correo
+en varios locales.
 
 ## Recorrido del código
 
 - `AutenticacionController`: recibe las credenciales y devuelve una respuesta con el token.
 - `ServicioAutenticacion`: busca la cuenta y solicita verificar su contraseña.
-- `ConsultaUsuariosSql`: consulta las cuentas existentes en SQL Server.
+- `IConsultaUsuarios` y `ConsultaUsuariosSql`: consultan la cuenta y comprueban la relación entre ficha, usuario y barbería activa.
 - `VerificadorContrasenas`: verifica el formato PBKDF2 que ya utiliza la web.
 - `GeneradorTokens`: construye los claims, el vencimiento y la firma.
 - `ConfiguracionSeguridad`: registra las dependencias y configura la validación JWT.
-- `ServiciosController`: exige el rol Administrador en las operaciones de modificación.
+- `BarberiaAutorizadaHandler`: exige claims únicos y coherentes y valida la cuenta actual antes de autorizar.
+- `ContextoBarberia`: conserva la barbería autorizada en una instancia por petición.
+- `ConsultaServiciosSql`: exige ese contexto y agrega el filtro de barbería y local activo a todas sus consultas, altas y modificaciones.
+- `ServiciosController`: protege también las lecturas y exige Administrador en las modificaciones. Sus respuestas no se almacenan en caché.
+
+Los encabezados `X-Barberia-Id`, parámetros de URL y campos JSON no seleccionan el
+propietario. Sin contexto autorizado, Datos falla antes de abrir la conexión.
+La política por defecto y la de respaldo exigen este contexto; solo el login y
+la documentación de desarrollo se declaran anónimos. Una operación global futura
+necesitará una política explícita diferente.
 
 ## Cómo se construyó la documentación
 
@@ -125,6 +150,34 @@ Desde la carpeta de la solución:
 dotnet run --project Barberia.Api.Tests
 ```
 
-Las pruebas de integración usan la autenticación JWT y los controladores reales, con cuentas y catálogo simulados en memoria. No requieren la clave local ni modifican SQL Server. Comprueban los roles, firmas inválidas, tokens vencidos, emisor y audiencia incorrectos, configuración incompleta y los resultados HTTP. La verificación de cuentas reales en SQL se puede completar desde Postman con las cuentas del proyecto.
+La ejecución habitual utiliza autenticación, autorización y controladores reales,
+con cuentas y catálogo en memoria. La verificación de contraseña se sustituye
+solo en este servidor de pruebas. No requiere secretos locales ni escribe en SQL.
+Comprueba cruces entre dos locales, manipulación de claims, cambios de rol o
+barbería, cuentas desactivadas, peticiones concurrentes y datos de propietario
+manipulados, además de la validación JWT existente.
+
+Para ejecutar la prueba explícita con SQL Server local:
+
+```powershell
+$env:BARBERUP_SQL_TEST_SERVER = '.\SQLEXPRESS'
+dotnet run --project Barberia.Api.Tests -- -explicit only -class Barberia.Api.Tests.AislamientoSqlTests
+```
+
+Esa prueba crea y elimina una base `BarberUP_Api_Test_` con nombre aleatorio.
+El catálogo y sus escrituras usan `ConsultaServiciosSql` real; las cuentas de
+autorización permanecen en memoria. No crea cuentas en SQL ni utiliza BarberiaDB.
+Verifica filtros, creación con propietario del servidor, edición, baja y rechazo
+de locales desactivados. Requiere permisos para crear una base en esa instancia
+de desarrollo. El certificado confiado es solo el de la prueba local.
 
 Las pruebas de `DocumentacionOpenApiTests` también leen OpenAPI, verifican los requisitos Bearer de cada operación, usan los ejemplos publicados y comparan códigos y tipos de contenido con las respuestas HTTP. Comprueban que Swagger cargue en desarrollo, que la documentación no se publique en otros entornos y que no incluya la clave de firma ni los hashes de las cuentas.
+
+La ejecución del 14 de diciembre de 2026 completó 107 pruebas habituales y la prueba
+explícita con SQL real. El ejecutable `Pruebas/RegistroHttp`, con una API local como
+cuarto argumento, también completó 29 comprobaciones web y API sobre servidores y
+SQL reales, sin sustituir sus dependencias: se registraron cuentas Cliente por
+formularios y se utilizaron sus contraseñas para el login normal de la API.
+El resultado se conserva en `Pruebas/RegistroHttp/resultado-api-2026-12-14.json`.
+Ese recorrido no crea administradores: las modificaciones Administrador se verifican
+en la prueba SQL explícita con las cuentas de autorización de prueba.

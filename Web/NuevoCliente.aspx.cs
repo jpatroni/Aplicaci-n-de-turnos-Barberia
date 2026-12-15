@@ -8,15 +8,12 @@ using Aplicación_de_turnos_Barberia.Seguridad;
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class NuevoCliente : System.Web.UI.Page
+    public partial class NuevoCliente : PaginaBarberia
     {
-        private int BarberiaId
-        {
-            get { return (int)Session["BarberiaId"]; }
-        }
 
         protected override void OnPreInit(EventArgs e)
         {
+            base.OnPreInit(e);
             if (!(Session["PerfilUsuario"] is PerfilUsuario perfil))
             {
                 Response.Redirect("~/Ingresar.aspx");
@@ -28,8 +25,6 @@ namespace Aplicación_de_turnos_Barberia
             if (!(Session["BarberiaId"] is int barberiaId) || barberiaId <= 0)
                 throw new HttpException(403, "No se pudo identificar la barbería de tu cuenta.");
 
-            ViewStateUserKey = Session.SessionID + ":" + barberiaId;
-            base.OnPreInit(e);
         }
 
         protected void btnGuardarCliente_Click(object sender, EventArgs e)

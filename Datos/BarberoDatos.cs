@@ -25,7 +25,8 @@ namespace Datos
                 Descripcion = @Descripcion,
                 FotoUrl = @FotoUrl
             WHERE Id = @Id
-              AND BarberiaId = @BarberiaId;";
+              AND BarberiaId = @BarberiaId
+              AND (ISNULL(FotoUrl, '') = @FotoUrl OR @FotoNuevaPermitida = 1);";
 
         private const string SqlCambiarEstadoBarbero = @"
             UPDATE dbo.Barberos
@@ -34,36 +35,7 @@ namespace Datos
               AND BarberiaId = @BarberiaId
               AND Activo <> @Activo;";
 
-        // Obtiene todos los barberos de SQL Server.
-        public List<Barbero> Listar()
-        {
-            List<Barbero> barberos = new List<Barbero>();
-
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Apellido, Especialidad,
-                       Descripcion, FotoUrl, Activo
-                FROM dbo.Barberos
-                ORDER BY Apellido, Nombre, Id;";
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            {
-                conexion.Open();
-
-                using (var comando = new SqlCommand(sql, conexion))
-                using (var lector = comando.ExecuteReader())
-                {
-                    while (lector.Read())
-                    {
-                        Barbero barbero = LeerBarbero(lector);
-                        barberos.Add(barbero);
-                    }
-                }
-            }
-
-            return barberos;
-        }
-
-        // Administración consulta únicamente los barberos de su local.
+        // Obtiene únicamente los barberos del local indicado.
         public List<Barbero> ListarPorBarberia(int barberiaId)
         {
             if (barberiaId <= 0)
@@ -97,36 +69,6 @@ namespace Datos
         }
 
         // Busca un barbero por su Id.
-        public Barbero BuscarPorId(int id)
-        {
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Apellido, Especialidad,
-                       Descripcion, FotoUrl, Activo
-                FROM dbo.Barberos
-                WHERE Id = @Id;";
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            {
-                conexion.Open();
-
-                using (var comando = new SqlCommand(sql, conexion))
-                {
-                    comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
-
-                    using (var lector = comando.ExecuteReader())
-                    {
-                        if (lector.Read())
-                        {
-                            return LeerBarbero(lector);
-                        }
-
-                        return null;
-                    }
-                }
-            }
-        }
-
-        // Administración exige que la ficha pertenezca a su barbería.
         public Barbero BuscarPorId(int id, int barberiaId)
         {
             if (barberiaId <= 0)
@@ -157,6 +99,8 @@ namespace Datos
         public bool Alta(Barbero barbero)
         {
             ValidarBarbero(barbero);
+            if (!RutasFotosBarberos.PermiteAsignacionNueva(barbero.FotoUrl, barbero.BarberiaId))
+                throw new ArgumentException("La foto no pertenece a esta barbería.");
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(SqlInsertarBarbero, conexion))
@@ -178,6 +122,8 @@ namespace Datos
             {
                 AgregarParametrosBarbero(comando, barbero);
                 comando.Parameters.Add("@Id", SqlDbType.Int).Value = barbero.Id;
+                comando.Parameters.Add("@FotoNuevaPermitida", SqlDbType.Bit).Value =
+                    RutasFotosBarberos.PermiteAsignacionNueva(barbero.FotoUrl, barbero.BarberiaId);
 
                 conexion.Open();
 
@@ -192,26 +138,6 @@ namespace Datos
         }
 
         // Comprueba si existe un barbero con el mismo nombre y apellido.
-        public bool ExisteBarbero(string nombre, string apellido)
-        {
-            const string sql = @"
-                SELECT COUNT(*)
-                FROM dbo.Barberos
-                WHERE Nombre = @Nombre
-                  AND Apellido = @Apellido;";
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            using (var comando = new SqlCommand(sql, conexion))
-            {
-                comando.Parameters.Add("@Nombre", SqlDbType.NVarChar, 100).Value = nombre;
-                comando.Parameters.Add("@Apellido", SqlDbType.NVarChar, 100).Value = apellido;
-
-                conexion.Open();
-
-                return (int)comando.ExecuteScalar() > 0;
-            }
-        }
-
         private static void ValidarBarbero(Barbero barbero)
         {
             if (barbero == null)
@@ -223,6 +149,10 @@ namespace Datos
             if (string.IsNullOrWhiteSpace(barbero.Nombre)
                 || string.IsNullOrWhiteSpace(barbero.Apellido))
                 throw new ArgumentException("El nombre y apellido son obligatorios.", nameof(barbero));
+            if (!string.IsNullOrEmpty(barbero.FotoUrl)
+                && !RutasFotosBarberos.EsNuevaPropia(barbero.FotoUrl, barbero.BarberiaId)
+                && !RutasFotosBarberos.EsLegada(barbero.FotoUrl))
+                throw new ArgumentException("La foto no pertenece a esta barbería o tiene un formato no válido.");
         }
 
         // Alta y modificación comparten los mismos datos y la barbería de origen.

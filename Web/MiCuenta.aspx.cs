@@ -8,29 +8,30 @@ using System.Web;
 using System.Web.UI.WebControls;
 using Datos;
 using Dominio;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class MiCuenta : System.Web.UI.Page
+    public partial class MiCuenta : PaginaBarberia
     {
         private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
         private int ClienteId { get { return ((Cliente)Session["Cliente"]).Id; } }
 
         protected override void OnPreInit(EventArgs e)
         {
+            base.OnPreInit(e);
             if (!(Session["PerfilUsuario"] is PerfilUsuario perfil))
             {
-                Response.Redirect("~/Ingresar.aspx");
+                Response.Redirect(NavegacionBarberia.Url(this, "Ingreso"));
                 return;
             }
             if (perfil != PerfilUsuario.Cliente)
                 throw new HttpException(403, "Esta pantalla es para clientes.");
             if (!(Session["Cliente"] is Cliente cliente) || cliente.Id <= 0)
             {
-                Response.Redirect("~/Ingresar.aspx");
+                Response.Redirect(NavegacionBarberia.Url(this, "Ingreso"));
                 return;
             }
-            base.OnPreInit(e);
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -66,14 +67,14 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CargarCuenta()
         {
-            Cliente cliente = new ClienteDatos().BuscarPorId(ClienteId);
+            Cliente cliente = new ClienteDatos().BuscarPorId(ClienteId, BarberiaId);
             if (cliente == null || !cliente.Activo)
             {
                 lblError.Text = "Tu ficha no está disponible. Comunicate con Recepción.";
                 return;
             }
             lblNombre.Text = Server.HtmlEncode(cliente.Nombre);
-            MostrarTurnos(new TurnoDatos().ListarPorCliente(cliente.Id));
+            MostrarTurnos(new TurnoDatos().ListarPorCliente(cliente.Id, BarberiaId));
             MostrarServicios();
             pnlCuenta.Visible = true;
         }
@@ -112,19 +113,13 @@ namespace Aplicación_de_turnos_Barberia
 
         private string ObtenerFotoBarbero(string ruta)
         {
-            const string predeterminada = "~/Imagenes/Barberos/sin-foto.png";
-            bool esRutaLocal = !string.IsNullOrWhiteSpace(ruta)
-                && System.Text.RegularExpressions.Regex.IsMatch(ruta,
-                    @"^~/Imagenes/Barberos/[a-zA-Z0-9_-]+\.(jpg|jpeg|png)$",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-            return ResolveUrl(esRutaLocal && System.IO.File.Exists(Server.MapPath(ruta))
-                ? ruta : predeterminada);
+            return ResolveUrl(Archivos.AlmacenFotosBarberos.RutaParaMostrar(ruta,
+                BarberiaId, archivo => System.IO.File.Exists(Server.MapPath(archivo))));
         }
 
         private void MostrarServicios()
         {
-            var servicios = new ServicioDatos().ListarActivos();
+            var servicios = new ServicioDatos().ListarPorBarberia(BarberiaId).Where(s => s.Activo).ToList();
             rptServicios.DataSource = servicios.Select(s => new {
                 s.Id, s.Nombre, s.DuracionMinutos, Precio = s.Precio.ToString("C0", Cultura)
             }).ToList();
@@ -172,14 +167,15 @@ namespace Aplicación_de_turnos_Barberia
 
         private void SeleccionarServicio(int id)
         {
-            Servicio servicio = new ServicioDatos().BuscarPorId(id);
+            Servicio servicio = new ServicioDatos().BuscarPorId(id, BarberiaId);
             if (servicio == null || !servicio.Activo)
             {
                 lblError.Text = "Ese servicio ya no está disponible. Actualizá la página para ver los servicios actuales.";
                 return;
             }
             Session["IdServicio"] = servicio.Id;
-            Response.Redirect("~/ReservarTurno.aspx", false);
+            Session["BarberiaSeleccionReserva"] = BarberiaId;
+            Response.Redirect(NavegacionBarberia.Url(this, "Reserva"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 

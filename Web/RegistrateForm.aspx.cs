@@ -43,6 +43,8 @@ namespace Aplicación_de_turnos_Barberia
             if (_barberiaRegistro == null)
                 throw new HttpException(404, "Para crear tu cuenta, abrí el enlace de registro de tu barbería.");
 
+            NavegacionBarberia.Establecer(this, _barberiaRegistro);
+
             // Una sesion anonima vacia puede cambiar de identificador entre GET y POST.
             // Persistir el token conserva la sesion y vincula el formulario con su local.
             string tokenFormulario = Session["TokenRegistroPublico"] as string;
@@ -126,7 +128,7 @@ namespace Aplicación_de_turnos_Barberia
 
             // Limpiar los campos.
             LimpiarCampos();
-            Response.Redirect("~/RegistroExitoso.aspx", false);
+            Response.Redirect(NavegacionBarberia.Url(this, "RegistroExitoso"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -146,7 +148,7 @@ namespace Aplicación_de_turnos_Barberia
 
         protected void btnCancelar_Click(object sender, EventArgs e)
         {
-            Response.Redirect("~/Default.aspx", false);
+            Response.Redirect(NavegacionBarberia.Url(this, "Inicio"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
     }

@@ -23,11 +23,12 @@ namespace Barberia.Api.Documentacion
             documento.Info.Title = "API de Barbería";
             documento.Info.Version = "v1";
             documento.Info.Description =
-                "Consulta pública de servicios y administración de su catálogo. " +
-                "Para modificar servicios, iniciá sesión con una cuenta Administrador, " +
+                "Catálogo de servicios aislado por barbería. Todas sus consultas requieren una cuenta activa del local. " +
+                "Iniciá sesión, " +
                 "copiá el token y pegalo en Authorize, sin agregar la palabra Bearer. " +
                 $"Los tokens vencen a los {_jwt.ExpirationMinutes} minutos. " +
-                "Los precios y las duraciones estimadas provienen del catálogo.";
+                "Solo Administración puede modificar servicios de su barbería. " +
+                "Un ID ajeno responde 404. TotalManager no tiene acceso implícito a los catálogos locales.";
 
             documento.Components ??= new OpenApiComponents();
             documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();

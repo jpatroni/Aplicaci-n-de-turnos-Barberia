@@ -7,10 +7,11 @@ using System.Web.UI.WebControls;
 using Aplicación_de_turnos_Barberia.Presentacion;
 using Datos;
 using Dominio;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class WebForm1 : System.Web.UI.Page
+    public partial class WebForm1 : PaginaBarberia
     {
         private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
 
@@ -53,7 +54,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CargarServicios()
         {
-            var servicios = new ServicioDatos().ListarActivos();
+            var servicios = new ServicioDatos().ListarPorBarberia(BarberiaId).Where(s => s.Activo).ToList();
             rptInicioServicios.DataSource = servicios;
             rptInicioServicios.DataBind();
             pnlSinServiciosInicio.Visible = servicios.Count == 0;
@@ -61,7 +62,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private void CargarBarberos()
         {
-            var barberos = new BarberoDatos().Listar().Where(b => b.Activo).ToList();
+            var barberos = new BarberoDatos().ListarPorBarberia(BarberiaId).Where(b => b.Activo).ToList();
             rptBarberos.DataSource = barberos;
             rptBarberos.DataBind();
             pnlSinBarberosInicio.Visible = barberos.Count == 0;
@@ -73,7 +74,7 @@ namespace Aplicación_de_turnos_Barberia
             if (cliente == null || !(Session["PerfilUsuario"] is PerfilUsuario perfil)
                 || perfil != PerfilUsuario.Cliente) return;
             DateTime ahora = DateTime.Now;
-            var turno = new TurnoDatos().ListarPorCliente(cliente.Id)
+            var turno = new TurnoDatos().ListarPorCliente(cliente.Id, BarberiaId)
                 .Where(t => ReglasTurno.EsProximo(t, ahora))
                 .OrderBy(t => t.FechaHora).FirstOrDefault();
             if (turno != null) MostrarProximoTurno(turno);
@@ -99,20 +100,27 @@ namespace Aplicación_de_turnos_Barberia
 
         private void SeleccionarServicio(int id)
         {
-            var servicio = new ServicioDatos().BuscarPorId(id);
+            var servicio = new ServicioDatos().BuscarPorId(id, BarberiaId);
             if (servicio == null || !servicio.Activo)
             {
                 lblAvisoInicio.Text = "Ese servicio ya no está disponible. Actualizá la página para ver el catálogo.";
                 return;
             }
             Session["IdServicio"] = servicio.Id;
-            Response.Redirect("~/ReservarTurno.aspx", false);
+            Session["BarberiaSeleccionReserva"] = BarberiaId;
+            Response.Redirect(NavegacionBarberia.Url(this, "Reserva"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 
         protected string ObtenerImagenServicio(object nombre)
         {
             return ResolveUrl(ImagenesServicios.ObtenerRuta(Convert.ToString(nombre)));
+        }
+
+        protected string UrlReservaBarbero(object id)
+        {
+            return NavegacionBarberia.Url(this, "Reserva") + "?idBarbero="
+                + Convert.ToInt32(id).ToString(CultureInfo.InvariantCulture);
         }
 
         protected string ObtenerIconoServicio(object nombre)
@@ -128,14 +136,8 @@ namespace Aplicación_de_turnos_Barberia
 
         protected string ObtenerFotoLocal(object fotoUrl)
         {
-            string ruta = Convert.ToString(fotoUrl);
-            const string predeterminada = "~/Imagenes/Barberos/sin-foto.png";
-            bool local = !string.IsNullOrWhiteSpace(ruta)
-                && System.Text.RegularExpressions.Regex.IsMatch(ruta,
-                    @"^~/Imagenes/Barberos/[a-zA-Z0-9_-]+\.(jpg|jpeg|png)$",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            return ResolveUrl(local && System.IO.File.Exists(Server.MapPath(ruta))
-                ? ruta : predeterminada);
+            return ResolveUrl(Archivos.AlmacenFotosBarberos.RutaParaMostrar(Convert.ToString(fotoUrl),
+                BarberiaId, ruta => System.IO.File.Exists(Server.MapPath(ruta))));
         }
     }
 }

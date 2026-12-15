@@ -1,6 +1,19 @@
 @Barberia.Api_HostAddress = http://localhost:5127
 
-GET {{Barberia.Api_HostAddress}}/weatherforecast/
+@token = PEGAR_TOKEN_DEL_LOGIN
+
+POST {{Barberia.Api_HostAddress}}/api/autenticacion/login
+Content-Type: application/json
+
+{
+  "email": "correo-de-una-cuenta-existente",
+  "contrasena": "reemplazar-por-tu-clave"
+}
+
+###
+
+GET {{Barberia.Api_HostAddress}}/api/servicios
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###

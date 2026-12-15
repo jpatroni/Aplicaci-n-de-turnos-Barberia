@@ -7,26 +7,13 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using Datos;
 using System.Data.SqlClient;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class Recepcion : System.Web.UI.Page
+    public partial class Recepcion : PaginaBarberia
     {
-        private int BarberiaId
-        {
-            get
-            {
-                if (Session["BarberiaId"] is int id && id > 0)
-                {
-                    return id;
-                }
-
-                throw new HttpException(
-                    403,
-                    "No se pudo identificar la barbería de tu cuenta.");
-            }
-        }
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!VerificarAcceso())

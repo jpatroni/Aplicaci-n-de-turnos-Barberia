@@ -9,24 +9,12 @@ using System.Web.UI.WebControls;
 using System.Web;
 using System.Web.Services;
 using System.Web.Script.Services;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class ReservarTurno : System.Web.UI.Page
+    public partial class ReservarTurno : PaginaBarberia
     {
-
-        private int BarberiaId
-        {
-            get
-            {
-                if (Session["BarberiaId"] is int id && id > 0)
-                    return id;
-
-                throw new HttpException(
-                    403,
-                    "No se pudo identificar la barbería de tu cuenta.");
-            }
-        }
 
         private Cliente BuscarClienteActivo(int clienteId)
         {
@@ -45,22 +33,22 @@ namespace Aplicación_de_turnos_Barberia
         // Verifica el perfil en cada solicitud, también al enviar un formulario.
         protected override void OnPreInit(EventArgs e)
         {
+            base.OnPreInit(e);
             if (!EsReservaDeRecepcion() && (!(Session["Cliente"] is Cliente cliente) || cliente.Id <= 0
                 || !(Session["PerfilUsuario"] is PerfilUsuario perfil)
                 || perfil != PerfilUsuario.Cliente))
             {
                 GuardarBarberoSolicitado();
-                Response.Redirect("~/Ingresar.aspx");
+                Response.Redirect(NavegacionBarberia.Url(this, "Ingreso"));
                 return;
             }
 
-            base.OnPreInit(e);
         }
 
         protected void Page_Load(object sender, EventArgs e)
         {
             pnlClienteRecepcion.Visible = EsReservaDeRecepcion();
-            lnkVolver.NavigateUrl = EsReservaDeRecepcion() ? "~/Recepcion.aspx" : "~/Servicios.aspx";
+            lnkVolver.NavigateUrl = EsReservaDeRecepcion() ? "~/Recepcion.aspx" : NavegacionBarberia.Url(this, "Servicios");
             lnkVolver.Text = EsReservaDeRecepcion() ? "Volver a Recepción" : "Volver a servicios";
             txtFecha.Attributes["min"] = DateTime.Today.ToString("yyyy-MM-dd");
             if (!IsPostBack)
@@ -115,8 +103,13 @@ namespace Aplicación_de_turnos_Barberia
         private void GuardarBarberoSolicitado()
         {
             int id;
-            if (int.TryParse(Request.QueryString["idBarbero"], out id) && id > 0)
+            if (!int.TryParse(Request.QueryString["idBarbero"], out id) || id <= 0) return;
+            var barbero = new BarberoDatos().BuscarPorId(id, BarberiaId);
+            if (barbero != null && barbero.Activo)
+            {
                 Session["IdBarbero"] = id;
+                Session["BarberiaSeleccionReserva"] = BarberiaId;
+            }
         }
 
         private void AplicarBarberoPreseleccionado()
@@ -184,17 +177,12 @@ namespace Aplicación_de_turnos_Barberia
                 || ((PerfilUsuario)perfil != PerfilUsuario.Recepcionista
                     && (PerfilUsuario)perfil != PerfilUsuario.Administrador))
                 throw new HttpException(403, "No tenés permiso para buscar clientes.");
-            if (!(HttpContext.Current.Session["BarberiaId"] is int barberiaId)
-    || barberiaId <= 0)
-            {
-                throw new HttpException(
-                    403,
-                    "No se pudo identificar la barbería de tu cuenta.");
-            }
-
             try
             {
-                return new ClienteDatos().BuscarSugerencias(texto, barberiaId)
+                var cuenta = SesionBarberia.Validar(HttpContext.Current);
+                if (cuenta == null || !cuenta.BarberiaId.HasValue)
+                    throw new HttpException(403, "No se pudo identificar la barbería de tu cuenta.");
+                return new ClienteDatos().BuscarSugerencias(texto, cuenta.BarberiaId.Value)
     .Select(c => new { c.Id, Descripcion = DescribirCliente(c) })
     .ToArray();
             }
@@ -252,6 +240,11 @@ namespace Aplicación_de_turnos_Barberia
         // Si hay un servicio seleccionado en la página de servicios, lo seleccionamos.
         private void AplicarPreseleccion()
         {
+            if (!(Session["BarberiaSeleccionReserva"] is int barberia) || barberia != BarberiaId)
+            {
+                Session.Remove("IdServicio");
+                return;
+            }
             string id = Convert.ToString(Session["IdServicio"], CultureInfo.InvariantCulture);
             // Evitar reutilizar la selección en futuros ingresos, como en el último cambio de Cris.
             Session.Remove("IdServicio");
@@ -330,7 +323,7 @@ namespace Aplicación_de_turnos_Barberia
             }
 
             var horarios = new TurnoDatos().ObtenerHorariosDisponibles(
-                barberoId, fecha, servicio.DuracionMinutos);
+                barberoId, fecha, servicio.DuracionMinutos, BarberiaId);
             MostrarHorarios(horarios);
         }
 
@@ -418,7 +411,7 @@ namespace Aplicación_de_turnos_Barberia
             // Redirige a un GET para que actualizar el navegador no repita el envío.
             Session["FechaReservaConfirmada"] = solicitud.FechaHora;
             Session.Remove("IdServicio");
-            Response.Redirect(EsReservaDeRecepcion() ? "~/ReservarTurno.aspx" : "~/MiCuenta.aspx", false);
+            Response.Redirect(NavegacionBarberia.Url(this, EsReservaDeRecepcion() ? "Reserva" : "Cuenta"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 

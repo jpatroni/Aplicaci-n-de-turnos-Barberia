@@ -31,9 +31,8 @@ public class DocumentacionOpenApiTests
             {
                 bool requiereToken = operacion.Value.TryGetProperty("security", out var seguridad)
                     && seguridad.GetArrayLength() > 0;
-                bool modificacion = ruta.Name.StartsWith("/api/servicios")
-                    && operacion.Name is "post" or "put" or "delete";
-                Assert.Equal(modificacion, requiereToken);
+                bool servicioProtegido = ruta.Name.StartsWith("/api/servicios");
+                Assert.Equal(servicioProtegido, requiereToken);
                 Assert.True(operacion.Value.TryGetProperty("summary", out _));
                 Assert.True(operacion.Value.TryGetProperty("description", out _));
                 if (requiereToken)
@@ -43,10 +42,12 @@ public class DocumentacionOpenApiTests
     }
 
     [Theory]
-    [InlineData("GET", "/api/servicios", "", "normal", 200)]
-    [InlineData("GET", "/api/servicios/1", "", "normal", 200)]
-    [InlineData("GET", "/api/servicios/0", "", "normal", 400)]
-    [InlineData("GET", "/api/servicios/999999", "", "normal", 404)]
+    [InlineData("GET", "/api/servicios", "cliente", "normal", 200)]
+    [InlineData("GET", "/api/servicios/1", "cliente", "normal", 200)]
+    [InlineData("GET", "/api/servicios/0", "cliente", "normal", 400)]
+    [InlineData("GET", "/api/servicios/999999", "cliente", "normal", 404)]
+    [InlineData("GET", "/api/servicios", "", "normal", 401)]
+    [InlineData("GET", "/api/servicios/1", "", "normal", 401)]
     [InlineData("POST", "/api/servicios", "admin", "ejemplo", 201)]
     [InlineData("POST", "/api/servicios", "admin", "invalido", 400)]
     [InlineData("POST", "/api/servicios", "", "normal", 401)]
@@ -114,6 +115,8 @@ public class DocumentacionOpenApiTests
 
         using var apiSinDocumentacion = new ApiDePrueba();
         using var clienteSinDocumentacion = apiSinDocumentacion.CrearCliente();
+        clienteSinDocumentacion.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await Ingresar(clienteSinDocumentacion, "cliente"));
         Assert.Equal(HttpStatusCode.NotFound,
             (await clienteSinDocumentacion.GetAsync("/openapi/v1.json", Cancelacion)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
@@ -194,6 +197,7 @@ public class DocumentacionOpenApiTests
             .GetProperty("headers").TryGetProperty("Location", out _));
         Assert.NotNull(respuesta.Headers.Location);
         var creado = await respuesta.Content.ReadFromJsonAsync<CrearServicioRespuesta>(cancellationToken: Cancelacion);
+        cliente.DefaultRequestHeaders.Authorization = respuesta.RequestMessage!.Headers.Authorization;
         var servicio = await cliente.GetFromJsonAsync<ServicioRespuesta>(respuesta.Headers.Location, Cancelacion);
         Assert.NotNull(creado);
         Assert.NotNull(servicio);

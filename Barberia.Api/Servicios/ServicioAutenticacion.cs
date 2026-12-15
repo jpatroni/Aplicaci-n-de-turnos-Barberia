@@ -6,11 +6,11 @@ namespace Barberia.Api.Servicios
 {
     public class ServicioAutenticacion : IServicioAutenticacion
     {
-        private readonly ConsultaUsuariosSql _consultaUsuarios;
+        private readonly IConsultaUsuarios _consultaUsuarios;
         private readonly IVerificadorContrasenas _verificador;
 
         public ServicioAutenticacion(
-            ConsultaUsuariosSql consultaUsuarios,
+            IConsultaUsuarios consultaUsuarios,
             IVerificadorContrasenas verificador)
         {
             _consultaUsuarios = consultaUsuarios;
@@ -36,6 +36,10 @@ namespace Barberia.Api.Servicios
             {
                 return null;
             }
+
+            if (usuario.Id <= 0 || RolesUsuario.Obtener(usuario.Perfil) == null
+                || (usuario.Perfil == 4 ? usuario.BarberiaId.HasValue : usuario.BarberiaId is not > 0))
+                return null;
 
             return usuario;
 

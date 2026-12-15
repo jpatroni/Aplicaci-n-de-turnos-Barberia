@@ -13,6 +13,7 @@ namespace Barberia.Api.Tests;
 
 public class ApiDePrueba : WebApplicationFactory<Program>
 {
+    public CuentasDePrueba Cuentas { get; } = new();
     private readonly bool _documentacion;
 
     public ApiDePrueba(bool documentacion = false)
@@ -43,10 +44,13 @@ public class ApiDePrueba : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(servicios =>
         {
-            servicios.RemoveAll<IServicioAutenticacion>();
+            servicios.RemoveAll<IConsultaUsuarios>();
+            servicios.RemoveAll<IVerificadorContrasenas>();
             servicios.RemoveAll<ICatalogoServicios>();
-            servicios.AddSingleton<IServicioAutenticacion, AutenticacionDePrueba>();
-            servicios.AddSingleton<ICatalogoServicios, CatalogoDePrueba>();
+            servicios.AddSingleton<IConsultaUsuarios>(Cuentas);
+            servicios.AddSingleton<IVerificadorContrasenas, VerificadorDePrueba>();
+            servicios.AddSingleton<AlmacenCatalogoDePrueba>();
+            servicios.AddScoped<ICatalogoServicios, CatalogoDePrueba>();
         });
     }
 

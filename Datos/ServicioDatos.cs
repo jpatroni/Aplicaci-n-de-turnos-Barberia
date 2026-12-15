@@ -9,21 +9,6 @@ namespace Datos
 {
     public class ServicioDatos
     {
-        //Mantengo este método para compatibilidad con el código existente, aunque es redundante con ListarTodos().
-        public List<Servicio> Listar()
-        {
-            return ListarTodos();
-        }
-
-        public List<Servicio> ListarActivos()
-        {
-            return ConsultarServicios(true);
-        }
-
-        public List<Servicio> ListarTodos()
-        {
-            return ConsultarServicios(false);
-        }
         public List<Servicio> ListarPorBarberia(int barberiaId)
         {
             if (barberiaId <= 0)
@@ -58,56 +43,6 @@ namespace Datos
             return servicios;
         }
 
-
-        // Comparte la consulta y la lectura entre los dos listados.
-        private List<Servicio> ConsultarServicios(bool soloActivos)
-        {
-            // La consulta que enviaremos a SQL Server.
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Precio, DuracionMinutos, Activo
-                FROM dbo.Servicios
-                WHERE @SoloActivos = 0 OR Activo = 1
-                ORDER BY Nombre, Id;";
-
-            List<Servicio> servicios = new List<Servicio>();
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            using (var comando = new SqlCommand(sql, conexion))
-            {
-                comando.Parameters.Add("@SoloActivos", SqlDbType.Bit).Value = soloActivos;
-                conexion.Open();
-
-                using (var lector = comando.ExecuteReader())
-                {
-                    while (lector.Read())
-                    {
-                        Servicio servicio = LeerServicio(lector); // crea el objeto Servicio.
-                        servicios.Add(servicio); // Acá pone el objeto en la lista.
-                    }
-                }
-            }
-
-            return servicios;
-        }
-
-        // Busca un servicio por su Id.
-        public Servicio BuscarPorId(int id)
-        {
-            const string sql = @"
-                SELECT Id, BarberiaId, Nombre, Precio, DuracionMinutos, Activo
-                FROM dbo.Servicios
-                WHERE Id = @Id;";
-
-            using (var conexion = ConexionDatos.CrearConexion())
-            using (var comando = new SqlCommand(sql, conexion))
-            {
-                comando.Parameters.Add("@Id", SqlDbType.Int).Value = id;
-                conexion.Open();
-
-                using (var lector = comando.ExecuteReader())
-                    return lector.Read() ? LeerServicio(lector) : null;
-            }
-        }
 
         public Servicio BuscarPorId(int id, int barberiaId)
         {

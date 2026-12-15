@@ -1,18 +1,21 @@
 ﻿using System;
 using Dominio;
 using System.Web.UI;
+using Aplicación_de_turnos_Barberia.Seguridad;
 
 namespace Aplicación_de_turnos_Barberia
 {
     public partial class Site : MasterPage
     {
+        public string DestinoInicio { get { return NavegacionBarberia.Url(Page, "Inicio"); } }
+        public string DestinoServicios { get { return NavegacionBarberia.Url(Page, "Servicios"); } }
+        public string DestinoIngreso { get { return NavegacionBarberia.Url(Page, "Ingreso"); } }
+        public string DestinoReserva { get { return NavegacionBarberia.Url(Page, "Reserva"); } }
         protected string DestinoRegistro
         {
             get
             {
-                object slug = Page.RouteData.Values["barberia"];
-                return slug == null ? string.Empty
-                    : Page.GetRouteUrl("RegistroBarberia", new { barberia = slug });
+                return NavegacionBarberia.Url(Page, "Registro");
             }
         }
 
@@ -21,11 +24,12 @@ namespace Aplicación_de_turnos_Barberia
             get
             {
                 if (!(Session["PerfilUsuario"] is PerfilUsuario perfil))
-                    return ResolveUrl("~/Ingresar.aspx");
+                    return DestinoIngreso;
+                if (perfil == PerfilUsuario.TotalManager) return ResolveUrl("~/TotalManager.aspx");
                 if (perfil == PerfilUsuario.Administrador)
                     return ResolveUrl("~/Administracion.aspx");
-                return ResolveUrl(perfil == PerfilUsuario.Recepcionista
-                    ? "~/Recepcion.aspx" : "~/MiCuenta.aspx");
+                return perfil == PerfilUsuario.Recepcionista
+                    ? ResolveUrl("~/Recepcion.aspx") : NavegacionBarberia.Url(Page, "Cuenta");
             }
         }
 
@@ -34,9 +38,9 @@ namespace Aplicación_de_turnos_Barberia
             get
             {
                 if (!(Session["PerfilUsuario"] is PerfilUsuario perfil))
-                    return ResolveUrl("~/Ingresar.aspx");
-                return ResolveUrl(perfil == PerfilUsuario.Cliente
-                    ? "~/MiCuenta.aspx#mis-turnos" : "~/AgendaRecepcion.aspx");
+                    return DestinoIngreso;
+                return perfil == PerfilUsuario.Cliente
+                    ? NavegacionBarberia.Url(Page, "Cuenta") + "#mis-turnos" : ResolveUrl("~/AgendaRecepcion.aspx");
             }
         }
 
@@ -48,6 +52,7 @@ namespace Aplicación_de_turnos_Barberia
                 {
                     if (perfil == PerfilUsuario.Administrador) return "Administración";
                     if (perfil == PerfilUsuario.Recepcionista) return "Recepción";
+                    if (perfil == PerfilUsuario.TotalManager) return "TotalManager";
                 }
                 return "Mi cuenta";
             }
@@ -64,9 +69,10 @@ namespace Aplicación_de_turnos_Barberia
 
         protected void btnCerrarSesion_Click(object sender, EventArgs e)
         {
+            string destino = DestinoInicio;
             Session.Clear();
             Session.Abandon();
-            Response.Redirect("~/Default.aspx", false);
+            Response.Redirect(destino, false);
             Context.ApplicationInstance.CompleteRequest();
         }
 

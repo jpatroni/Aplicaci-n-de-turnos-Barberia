@@ -5,9 +5,10 @@ using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Datos;
+using Aplicación_de_turnos_Barberia.Seguridad;
 namespace Aplicación_de_turnos_Barberia
 {
-    public partial class Servicios : System.Web.UI.Page
+    public partial class Servicios : PaginaBarberia
     {
 
 
@@ -23,7 +24,7 @@ namespace Aplicación_de_turnos_Barberia
         private void CargarServicios()
         {
             ServicioDatos datos = new ServicioDatos();
-            var servicios = datos.ListarActivos();
+            var servicios = datos.ListarPorBarberia(BarberiaId).Where(s => s.Activo).ToList();
 
             rptServicios.DataSource = servicios;
             rptServicios.DataBind();
@@ -40,9 +41,12 @@ namespace Aplicación_de_turnos_Barberia
                 return;
             }
 
-            Session["IdServicio"] = idServicio;
+            var servicio = new ServicioDatos().BuscarPorId(idServicio, BarberiaId);
+            if (servicio == null || !servicio.Activo) return;
+            Session["IdServicio"] = servicio.Id;
+            Session["BarberiaSeleccionReserva"] = BarberiaId;
 
-            Response.Redirect("~/ReservarTurno.aspx", false);
+            Response.Redirect(NavegacionBarberia.Url(this, "Reserva"), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 

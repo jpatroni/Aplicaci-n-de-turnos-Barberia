@@ -38,6 +38,8 @@ public class AutenticacionJwtTests
         Assert.Contains(api.Jwt.Audience, token.Audiences);
         Assert.Contains(token.Claims, c => c.Type == ClaimTypes.Role && c.Value == rol);
         Assert.Equal(ingreso.Id.ToString(), token.Subject);
+        Assert.Equal(1, ingreso.BarberiaId);
+        Assert.Contains(token.Claims, c => c.Type == BarberiaAutorizadaHandler.ClaimBarberia && c.Value == "1");
         Assert.InRange(token.ValidTo - DateTime.UtcNow, TimeSpan.FromMinutes(29), TimeSpan.FromMinutes(31));
         Assert.DoesNotContain("HASH_INTERNO", await respuesta.Content.ReadAsStringAsync(Cancelacion));
         Assert.DoesNotContain(token.Claims, c => c.Type.Contains("Password", StringComparison.OrdinalIgnoreCase));
@@ -69,12 +71,12 @@ public class AutenticacionJwtTests
     }
 
     [Fact]
-    public async Task ConsultarServiciosSigueSiendoPublico()
+    public async Task ConsultarServiciosSinTokenResponde401()
     {
         using var api = new ApiDePrueba();
         using var cliente = api.CrearCliente();
-        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/servicios", Cancelacion)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/servicios/1", Cancelacion)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/servicios", Cancelacion)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/servicios/1", Cancelacion)).StatusCode);
     }
 
     [Theory]

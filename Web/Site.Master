@@ -13,7 +13,7 @@
     <link href="<%= ResolveUrl("~/Content/estilos.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/estilos.css")).Ticks %>" rel="stylesheet" />
     <asp:ContentPlaceHolder ID="head" runat="server" />
 </head>
-<body class="barberup-app" data-pagina="<%= System.IO.Path.GetFileName(Request.Path).ToLowerInvariant() %>" data-intro="<%= Page.IsPostBack ? "false" : "true" %>">
+<body class="barberup-app" data-pagina="<%= System.IO.Path.GetFileName(Page.AppRelativeVirtualPath).ToLowerInvariant() %>" data-intro="<%= Page.IsPostBack ? "false" : "true" %>">
     <svg class="iconos-compartidos" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="icon-inicio" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></symbol>
         <symbol id="icon-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-13 5h3m4 0h1" /></symbol>
@@ -39,7 +39,7 @@
         <div id="aplicacionBarberup" class="aplicacion-barberup">
             <nav class="navbar navbar-expand-lg navbar-dark" aria-label="Navegación principal">
                 <div class="container">
-                    <a class="navbar-brand" href="<%= ResolveUrl("~/Default.aspx") %>" aria-label="BarberUP, ir al inicio">
+                    <a class="navbar-brand" href="<%= DestinoInicio %>" aria-label="BarberUP, ir al inicio">
                         <img class="marca-logo" src="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" width="54" height="54" alt="" />
                         <span>Barber<span class="marca-up">UP</span></span>
                     </a>
@@ -48,14 +48,14 @@
                     </button>
                     <div class="collapse navbar-collapse" id="menuPrincipal">
                         <ul class="navbar-nav ms-auto align-items-lg-center">
-                            <li class="nav-item"><a class="nav-link" data-navegacion="default.aspx" href="<%= ResolveUrl("~/Default.aspx") %>">Inicio</a></li>
-                            <li class="nav-item"><a class="nav-link" data-navegacion="servicios.aspx" href="<%= ResolveUrl("~/Servicios.aspx") %>">Servicios</a></li>
-                            <li class="nav-item"><a class="nav-link" href="<%= ResolveUrl("~/Default.aspx#equipo") %>">Nuestro equipo</a></li>
+                            <li class="nav-item"><a class="nav-link" data-navegacion="default.aspx" href="<%= DestinoInicio %>">Inicio</a></li>
+                            <li class="nav-item"><a class="nav-link" data-navegacion="servicios.aspx" href="<%= DestinoServicios %>">Servicios</a></li>
+                            <li class="nav-item"><a class="nav-link" href="<%= DestinoInicio + "#equipo" %>">Nuestro equipo</a></li>
                             <li id="menuMiCuenta" runat="server" class="nav-item" visible="false"><a class="nav-link" href="<%= DestinoCuenta %>" data-navegacion="micuenta.aspx,administracion.aspx,recepcion.aspx"><%= TextoCuenta %></a></li>
-                            <li id="menuIngresar" runat="server" class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Ingresar.aspx" CssClass="nav-link" Text="Ingresar" /></li>
+                            <li id="menuIngresar" runat="server" class="nav-item"><a href="<%= Server.HtmlEncode(DestinoIngreso) %>" class="nav-link">Ingresar</a></li>
                             <li id="menuRegistrarse" runat="server" class="nav-item"><a href="<%= Server.HtmlEncode(DestinoRegistro) %>" class="nav-link">Crear cuenta</a></li>
                             <li id="menuCerrarSesion" runat="server" class="nav-item" visible="false"><asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión" CssClass="btn btn-sesion" CausesValidation="false" OnClick="btnCerrarSesion_Click" /></li>
-                            <li class="nav-item"><a class="btn btn-dorado nav-reservar" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg> Reservar turno</a></li>
+                            <li class="nav-item"><a class="btn btn-dorado nav-reservar" href="<%= DestinoReserva %>"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg> Reservar turno</a></li>
                         </ul>
                     </div>
                 </div>
@@ -67,7 +67,7 @@
 
             <footer class="pie-contacto" id="contacto" aria-labelledby="tituloContacto">
                 <div class="container pie-contacto-contenido">
-                    <div class="pie-marca"><a class="marca-texto" href="<%= ResolveUrl("~/Default.aspx") %>">BarberUP</a><p>Un buen corte. Un buen momento.</p><button type="button" class="reproducir-bienvenida">Ver bienvenida</button></div>
+                    <div class="pie-marca"><a class="marca-texto" href="<%= DestinoInicio %>">BarberUP</a><p>Un buen corte. Un buen momento.</p><button type="button" class="reproducir-bienvenida">Ver bienvenida</button></div>
                     <div><h2 id="tituloContacto">Contacto</h2><p><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg> 11 5555-0100</p><p class="pie-horario">Martes a sábado, de 9:00 a 21:00</p></div>
                     <div class="pie-contacto-redes" aria-label="Redes sociales de muestra">
                         <span class="pie-contacto-red"><svg class="icono" aria-hidden="true"><use href="#icon-whatsapp" /></svg> WhatsApp</span>
@@ -78,9 +78,9 @@
             </footer>
 
             <nav class="navegacion-inferior" aria-label="Navegación para celular">
-                <a data-navegacion="default.aspx" href="<%= ResolveUrl("~/Default.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-inicio" /></svg><span>Inicio</span></a>
-                <a data-navegacion="servicios.aspx" href="<%= ResolveUrl("~/Servicios.aspx") %>"><svg class="icono" aria-hidden="true"><use href="#icon-tijera" /></svg><span>Servicios</span></a>
-                <a class="navegacion-reservar" data-navegacion="reservarturno.aspx" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>"><span class="navegacion-reservar-icono"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg></span><span>Reservar</span></a>
+                <a data-navegacion="default.aspx" href="<%= DestinoInicio %>"><svg class="icono" aria-hidden="true"><use href="#icon-inicio" /></svg><span>Inicio</span></a>
+                <a data-navegacion="servicios.aspx" href="<%= DestinoServicios %>"><svg class="icono" aria-hidden="true"><use href="#icon-tijera" /></svg><span>Servicios</span></a>
+                <a class="navegacion-reservar" data-navegacion="reservarturno.aspx" href="<%= DestinoReserva %>"><span class="navegacion-reservar-icono"><svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg></span><span>Reservar</span></a>
                 <a href="<%= DestinoTurnos %>"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg><span>Turnos</span></a>
                 <a data-navegacion="micuenta.aspx,ingresar.aspx,registrateform.aspx,administracion.aspx,recepcion.aspx" href="<%= DestinoCuenta %>"><svg class="icono" aria-hidden="true"><use href="#icon-usuario" /></svg><span>Cuenta</span></a>
             </nav>

@@ -28,6 +28,7 @@ CREATE TABLE dbo.Usuarios (
     BarberiaId INT NULL,
     EmailAcceso NVARCHAR(254) NOT NULL UNIQUE,
     Perfil INT NOT NULL,
+    VersionCredenciales INT NOT NULL DEFAULT(0),
     ClienteId INT NULL REFERENCES dbo.Clientes(Id),
     PasswordHash NVARCHAR(255) NOT NULL
 );
@@ -62,3 +63,12 @@ INSERT dbo.Barberias(Nombre, Activo, Slug) VALUES
     (N'HTTP A ' + @Marca, 1, N'http-a-' + @Marca),
     (N'HTTP B ' + @Marca, 1, N'http-b-' + @Marca),
     (N'HTTP Inactiva ' + @Marca, 0, N'http-inactiva-' + @Marca);
+
+INSERT dbo.Servicios(BarberiaId, Nombre, Precio, DuracionMinutos, Activo) VALUES
+    (1, N'API A ' + @Marca, 10000, 30, 1),
+    (2, N'API B ' + @Marca, 12000, 30, 1),
+    (1, N'Oculto ' + @Marca, 10000, 30, 0);
+INSERT dbo.Barberos(BarberiaId, Nombre, Apellido, Especialidad, Activo) VALUES
+    (1, N'Barbero A ' + @Marca, N'Prueba', N'Corte', 1),
+    (2, N'Barbero B ' + @Marca, N'Prueba', N'Corte', 1),
+    (1, N'Oculto ' + @Marca, N'Prueba', N'Corte', 0);

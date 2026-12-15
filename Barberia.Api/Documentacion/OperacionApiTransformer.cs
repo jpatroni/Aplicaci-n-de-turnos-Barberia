@@ -51,7 +51,7 @@ namespace Barberia.Api.Documentacion
                 if (parametro is not OpenApiParameter concreto) continue;
                 if (concreto.Name == "nombre")
                 {
-                    concreto.Description = "Filtro opcional por parte del nombre. Sin filtro devuelve todos los servicios activos.";
+                    concreto.Description = "Filtro opcional por parte del nombre. Devuelve solo los servicios activos de la barbería autenticada.";
                     concreto.Example = JsonValue.Create("barba");
                 }
                 else if (concreto.Name == "id")

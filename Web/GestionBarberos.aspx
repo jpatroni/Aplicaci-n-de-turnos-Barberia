@@ -146,11 +146,7 @@
                                 CssClass="form-control"
                                 accept=".jpg,.jpeg,.png" />
 
-                            <asp:HiddenField
-                                ID="hfFotoActual"
-                                runat="server" />
-
-                            <small class="text-muted">Seleccioná una imagen JPG o PNG (máximo 15 MB).
+                            <small class="text-muted">Seleccioná una imagen JPG o PNG (hasta 15 MB y 24 megapíxeles).
                             </small>
 
                             <div class="mt-2">

@@ -1,20 +1,26 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-if (args.Length != 3 || !Uri.TryCreate(args[0], UriKind.Absolute, out var baseUrl)
+if (args.Length is not (3 or 4) || !Uri.TryCreate(args[0], UriKind.Absolute, out var baseUrl)
     || !baseUrl.IsLoopback || baseUrl.Scheme != "http"
     || !Regex.IsMatch(args[1], "\\A[a-f0-9]{12}\\z"))
 {
-    Console.Error.WriteLine("Uso: RegistroHttp http://localhost:PUERTO MARCA_HEX_12 RUTA_RESULTADO_JSON");
+    Console.Error.WriteLine("Uso: RegistroHttp http://localhost:PUERTO MARCA_HEX_12 RUTA_RESULTADO_JSON [URL_API_LOCAL]");
     return 2;
 }
 
 var prueba = new PruebaRegistro(baseUrl, args[1]);
+Uri? apiUrl = null;
+if (args.Length == 4 && (!Uri.TryCreate(args[3], UriKind.Absolute, out apiUrl) || !apiUrl.IsLoopback || apiUrl.Scheme != "http"))
+    return 2;
 try
 {
     await prueba.Ejecutar();
+    if (apiUrl != null)
+        await prueba.VerificarApi(apiUrl);
     await File.WriteAllTextAsync(args[2], JsonSerializer.Serialize(prueba.Resultado(), new JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine($"ComprobacionesHTTP={prueba.Comprobaciones.Count}");
     Console.WriteLine("ResultadoHTTP=Correcto");
@@ -36,10 +42,12 @@ sealed class PruebaRegistro(Uri origen, string marca)
     private string EmailB => $"http-b-{marca}@example.test";
     private string EmailSimultaneo => $"http-simultaneo-{marca}@example.test";
     private readonly string clave = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
+    private bool apiVerificada;
 
     public object Resultado() => new
     {
         Marca = marca,
+        ApiVerificada = apiVerificada,
         Comprobaciones,
         AltasEsperadas = new[]
         {
@@ -54,6 +62,7 @@ sealed class PruebaRegistro(Uri origen, string marca)
     {
         using var publicoA = CrearCliente();
         using var publicoB = CrearCliente();
+        await VerificarCatalogosPublicos(publicoA);
         var formularioA = await Get(publicoA, RutaA);
         var formularioB = await Get(publicoB, RutaB);
         Verificar(formularioA.Codigo == 200 && formularioA.Html.Contains($"HTTP A {marca}")
@@ -108,6 +117,8 @@ sealed class PruebaRegistro(Uri origen, string marca)
         using var sesionB = CrearCliente();
         await Ingresar(sesionA, EmailA, $"Cliente HTTP A {marca}", $"Cliente HTTP B {marca}");
         await Ingresar(sesionB, EmailB, $"Cliente HTTP B {marca}", $"Cliente HTTP A {marca}");
+        await VerificarNavegacionPrivada(sesionA, sesionB);
+        await VerificarReservas(sesionA, sesionB);
         var cuentaB = await Get(sesionB, "/MiCuenta.aspx?BarberiaId=1&clienteId=1");
         Verificar(cuentaB.Codigo == 200 && cuentaB.Html.Contains($"Cliente HTTP B {marca}")
             && !cuentaB.Html.Contains($"Cliente HTTP A {marca}"), "Modificar la URL de Mi cuenta no cambia la identidad autenticada");
@@ -128,6 +139,168 @@ sealed class PruebaRegistro(Uri origen, string marca)
             && cuentaNoAutorizada.Ruta.EndsWith("/Ingresar.aspx", StringComparison.OrdinalIgnoreCase), "Una contrasena incorrecta no crea una sesion de cliente");
     }
 
+    private async Task VerificarCatalogosPublicos(HttpClient cliente)
+    {
+        foreach (var (local, ajeno) in new[] { ("a", "b"), ("b", "a") })
+        {
+            string inicio = $"/b/http-{local}-{marca}";
+            foreach (var sufijo in new[] { "", "/servicios" })
+            {
+                var pagina = await Get(cliente, inicio + sufijo);
+                Verificar(pagina.Codigo == 200
+                    && pagina.Html.Contains($"API {local.ToUpperInvariant()} {marca}")
+                    && !pagina.Html.Contains($"API {ajeno.ToUpperInvariant()} {marca}")
+                    && !pagina.Html.Contains($"Oculto {marca}"),
+                    "Catalogo publico exclusivo y activo: " + inicio + sufijo);
+                if (sufijo.Length == 0)
+                    Verificar(pagina.Html.Contains($"Barbero {local.ToUpperInvariant()} {marca}")
+                        && !pagina.Html.Contains($"Barbero {ajeno.ToUpperInvariant()} {marca}")
+                        && pagina.Html.Contains(inicio + "/servicios")
+                        && pagina.Html.Contains(inicio + "/registro"),
+                        "Inicio muestra su equipo y conserva el local en la navegacion: " + local);
+            }
+        }
+        foreach (var ruta in new[] { "/Default.aspx", "/Servicios.aspx" })
+        {
+            var pagina = await Get(cliente, ruta);
+            Verificar(pagina.Ruta.EndsWith("/Ingresar.aspx", StringComparison.OrdinalIgnoreCase)
+                && !pagina.Html.Contains($"API A {marca}") && !pagina.Html.Contains($"API B {marca}"),
+                "Una visita sin enlace ni cuenta no elige un local por defecto: " + ruta);
+        }
+        foreach (var local in new[] { "no-existe", $"http-inactiva-{marca}" })
+            foreach (var sufijo in new[] { "", "/servicios", "/ingresar" })
+                Verificar((await Get(cliente, "/b/" + local + sufijo)).Codigo == 404,
+                    "Enlace de catalogo desconocido o inactivo rechazado: " + local + sufijo);
+
+        var formulario = await Get(cliente, $"/b/http-a-{marca}/servicios");
+        var cruzado = await Post(cliente, $"/b/http-b-{marca}/servicios", CamposOcultos(formulario.Html));
+        Verificar(cruzado.Codigo is 400 or 500, "El estado del catalogo A no se acepta en el catalogo B");
+    }
+
+    private async Task VerificarNavegacionPrivada(HttpClient sesionA, HttpClient sesionB)
+    {
+        foreach (var (cliente, local, ajeno) in new[] { (sesionA, "a", "b"), (sesionB, "b", "a") })
+        {
+            string inicio = $"/b/http-{local}-{marca}";
+            foreach (var sufijo in new[] { "", "/servicios", "/mi-cuenta", "/reservar" })
+            {
+                var pagina = await Get(cliente, inicio + sufijo + "?BarberiaId=" + (local == "a" ? 2 : 1));
+                Verificar(pagina.Codigo == 200 && pagina.Html.Contains($"API {local.ToUpperInvariant()} {marca}")
+                    && !pagina.Html.Contains($"API {ajeno.ToUpperInvariant()} {marca}"),
+                    "La cuenta conserva su catalogo pese a parametros manipulados: " + local + sufijo);
+                Verificar((await Get(cliente, $"/b/http-{ajeno}-{marca}" + sufijo)).Codigo == 403,
+                    "Una cuenta no utiliza las pantallas de otro local: " + local + sufijo);
+            }
+        }
+        foreach (var ruta in new[] { "/Recepcion.aspx", "/Administracion.aspx", "/GestionServicios.aspx", "/GestionBarberos.aspx" })
+            Verificar((await Get(sesionA, ruta)).Codigo == 403, "El perfil Cliente no accede al personal: " + ruta);
+
+        using var otroIngreso = CrearCliente();
+        string rutaB = $"/b/http-b-{marca}/ingresar";
+        var formulario = await Get(otroIngreso, rutaB);
+        var datos = CamposOcultos(formulario.Html);
+        datos[Campo("txtEmail")] = EmailA;
+        datos[Campo("txtPassword")] = clave;
+        datos[Campo("btnIngresar")] = "Ingresar";
+        var respuesta = await Post(otroIngreso, rutaB, datos);
+        Verificar(respuesta.Codigo == 200 && respuesta.Ruta == rutaB
+            && WebUtility.HtmlDecode(respuesta.Html).Contains("El correo o la contraseña no son correctos.")
+            && (await Get(otroIngreso, $"/b/http-b-{marca}/mi-cuenta")).Ruta == rutaB,
+            "El ingreso de B no autentica credenciales pertenecientes a A");
+    }
+
+    private async Task VerificarReservas(HttpClient sesionA, HttpClient sesionB)
+    {
+        DateTime fecha = DateTime.Today.AddDays(7);
+        while (fecha.DayOfWeek is DayOfWeek.Sunday or DayOfWeek.Monday) fecha = fecha.AddDays(1);
+        foreach (var (cliente, local, id) in new[] { (sesionA, "a", "1"), (sesionB, "b", "2") })
+        {
+            string inicio = $"/b/http-{local}-{marca}";
+            var formulario = await Get(cliente, inicio + "/reservar");
+            var campos = CamposOcultos(formulario.Html);
+            campos[Campo("ddlServicio")] = id;
+            campos[Campo("ddlBarbero")] = id;
+            campos[Campo("txtFecha")] = fecha.ToString("yyyy-MM-dd");
+            campos[Campo("btnConsultarHorarios")] = "Consultar horarios";
+            var disponibilidad = await Post(cliente, inicio + "/reservar", campos);
+            string horario = Regex.Match(disponibilidad.Html,
+                "<select[^>]*name=\"" + Regex.Escape(Campo("ddlHorario"))
+                + "\"[^>]*>.*?<option[^>]*value=\"(?<hora>[0-9]{2}:[0-9]{2})\"",
+                RegexOptions.Singleline).Groups["hora"].Value;
+            Verificar(disponibilidad.Codigo == 200 && horario.Length == 5,
+                "Disponibilidad real del barbero del local " + local);
+            campos = CamposOcultos(disponibilidad.Html);
+            campos[Campo("ddlServicio")] = id;
+            campos[Campo("ddlBarbero")] = id;
+            campos[Campo("txtFecha")] = fecha.ToString("yyyy-MM-dd");
+            campos[Campo("ddlHorario")] = horario;
+            campos[Campo("btnConfirmarTurno")] = "Confirmar turno";
+            var confirmacion = await Post(cliente, inicio + "/reservar?BarberiaId=999999&clienteId=999999", campos);
+            Verificar(confirmacion.Codigo == 200 && confirmacion.Ruta == inicio + "/mi-cuenta"
+                && WebUtility.HtmlDecode(confirmacion.Html).Contains("¡Turno confirmado")
+                && confirmacion.Html.Contains($"Barbero {local.ToUpperInvariant()} {marca}")
+                && !confirmacion.Html.Contains($"Barbero {(local == "a" ? "B" : "A")} {marca}"),
+                "La reserva usa la ficha autenticada y aparece solo en su cuenta: " + local
+                + " (HTTP " + confirmacion.Codigo + ", ruta " + confirmacion.Ruta + ", mensaje "
+                + WebUtility.HtmlDecode(Regex.Match(confirmacion.Html, "<span[^>]*id=\"[^\"]*lblMensaje\"[^>]*>(?<texto>.*?)</span>", RegexOptions.Singleline).Groups["texto"].Value) + ")");
+        }
+        var ajeno = await Get(sesionA, $"/b/http-a-{marca}/reservar?idBarbero=2");
+        Verificar(ajeno.Codigo == 200 && !ajeno.Html.Contains($"Barbero B {marca}"),
+            "Un ID ajeno no incorpora un barbero al formulario de reserva");
+
+        using var visitante = CrearCliente();
+        string rutaServicios = $"/b/http-a-{marca}/servicios";
+        var catalogo = await Get(visitante, rutaServicios);
+        var seleccion = CamposOcultos(catalogo.Html);
+        seleccion[Campo("rptServicios$ctl00$btnElegirServicio")] = "Elegir servicio";
+        var ingreso = await Post(visitante, rutaServicios, seleccion);
+        string rutaIngreso = $"/b/http-a-{marca}/ingresar";
+        Verificar(ingreso.Ruta == rutaIngreso, "Elegir un servicio publico lleva al ingreso del mismo local");
+        var datosIngreso = CamposOcultos(ingreso.Html);
+        datosIngreso[Campo("txtEmail")] = EmailA;
+        datosIngreso[Campo("txtPassword")] = clave;
+        datosIngreso[Campo("btnIngresar")] = "Ingresar";
+        var reserva = await Post(visitante, rutaIngreso, datosIngreso);
+        Verificar(reserva.Codigo == 200 && reserva.Ruta == $"/b/http-a-{marca}/reservar"
+            && Regex.IsMatch(reserva.Html, "<option[^>]*selected=\"selected\"[^>]*value=\"1\""),
+            "El ingreso conserva la eleccion de servicio de su propio local");
+    }
+
+    public async Task VerificarApi(Uri apiUrl)
+    {
+        using var clienteA = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            { BaseAddress = apiUrl, Timeout = TimeSpan.FromSeconds(45) };
+        using var clienteB = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            { BaseAddress = apiUrl, Timeout = TimeSpan.FromSeconds(45) };
+        Verificar((await Get(clienteA, "/api/servicios")).Codigo == 401, "API: el catalogo no se consulta sin token");
+        foreach (var (cliente, email, local) in new[] { (clienteA, EmailA, 1), (clienteB, EmailB, 2) })
+        {
+            using var respuesta = await cliente.PostAsJsonAsync("/api/autenticacion/login",
+                new { email, contrasena = clave, barberiaId = local == 1 ? 2 : 1, perfil = 2 });
+            string texto = await respuesta.Content.ReadAsStringAsync();
+            using var ingreso = JsonDocument.Parse(texto);
+            Verificar(respuesta.StatusCode == HttpStatusCode.OK
+                && ingreso.RootElement.GetProperty("barberiaId").GetInt32() == local
+                && ingreso.RootElement.GetProperty("perfil").GetInt32() == 1
+                && !ingreso.RootElement.TryGetProperty("passwordHash", out _),
+                "API: el login obtiene perfil y barberia de SQL para el local " + local);
+            cliente.DefaultRequestHeaders.Authorization = new("Bearer", ingreso.RootElement.GetProperty("token").GetString());
+            cliente.DefaultRequestHeaders.Add("X-Barberia-Id", local == 1 ? "2" : "1");
+            var catalogo = await Get(cliente, "/api/servicios?barberiaId=" + (local == 1 ? 2 : 1));
+            using var listado = JsonDocument.Parse(catalogo.Html);
+            Verificar(catalogo.Codigo == 200 && listado.RootElement.GetArrayLength() == 1
+                && listado.RootElement[0].GetProperty("nombre").GetString() == $"API {(local == 1 ? "A" : "B")} {marca}",
+                "API: SQL devuelve exclusivamente el catalogo del local " + local);
+            Verificar((await Get(cliente, "/api/servicios/" + (local == 1 ? 2 : 1))).Codigo == 404,
+                "API: el ID de servicio ajeno responde 404 para el local " + local);
+            using var cambio = await cliente.PostAsJsonAsync("/api/servicios",
+                new { nombre = "Cliente no autorizado", precio = 10000, duracionMinutos = 30 });
+            Verificar(cambio.StatusCode == HttpStatusCode.Forbidden,
+                "API: la cuenta Cliente no modifica el catalogo del local " + local);
+        }
+        apiVerificada = true;
+    }
+
     private async Task Ingresar(HttpClient cliente, string email, string nombrePropio, string nombreAjeno)
     {
         var formulario = await Get(cliente, "/Ingresar.aspx");
@@ -136,7 +309,8 @@ sealed class PruebaRegistro(Uri origen, string marca)
         datos[Campo("txtPassword")] = clave;
         datos[Campo("btnIngresar")] = "Ingresar";
         var respuesta = await Post(cliente, "/Ingresar.aspx", datos);
-        Verificar(respuesta.Codigo == 200 && respuesta.Ruta.EndsWith("/MiCuenta.aspx", StringComparison.OrdinalIgnoreCase)
+        Verificar(respuesta.Codigo == 200 && (respuesta.Ruta.EndsWith("/MiCuenta.aspx", StringComparison.OrdinalIgnoreCase)
+                || respuesta.Ruta.EndsWith("/mi-cuenta", StringComparison.OrdinalIgnoreCase))
             && respuesta.Html.Contains(nombrePropio) && !respuesta.Html.Contains(nombreAjeno), "El cliente ingresa y ve su propia ficha: " + email);
     }
 
@@ -175,7 +349,8 @@ sealed class PruebaRegistro(Uri origen, string marca)
 
     private static string Campo(string nombre) => "ctl00$ContentPlaceHolder1$" + nombre;
     private static bool EsAlta(Pagina pagina) => pagina.Codigo == 200
-        && pagina.Ruta.EndsWith("/RegistroExitoso.aspx", StringComparison.OrdinalIgnoreCase);
+        && (pagina.Ruta.EndsWith("/RegistroExitoso.aspx", StringComparison.OrdinalIgnoreCase)
+            || pagina.Ruta.EndsWith("/registro-exitoso", StringComparison.OrdinalIgnoreCase));
     private static async Task<Pagina> Get(HttpClient cliente, string ruta)
     {
         using var respuesta = await cliente.GetAsync(ruta);

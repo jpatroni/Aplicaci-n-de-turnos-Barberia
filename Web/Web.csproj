@@ -210,6 +210,13 @@
       <DependentUpon>ReservarTurno.aspx</DependentUpon>
     </Compile>
     <Compile Include="Seguridad\Contrasenas.cs" />
+    <Compile Include="Seguridad\NavegacionBarberia.cs" />
+    <Compile Include="Seguridad\PaginaBarberia.cs" />
+    <Compile Include="Seguridad\SesionBarberia.cs" />
+    <Compile Include="Seguridad\PaginaTotalManager.cs" />
+    <Compile Include="TotalManager.aspx.cs"><DependentUpon>TotalManager.aspx</DependentUpon></Compile>
+    <Compile Include="TotalManager.aspx.designer.cs"><DependentUpon>TotalManager.aspx</DependentUpon></Compile>
+    <Compile Include="Archivos\AlmacenFotosBarberos.cs" />
     <Compile Include="Seguridad\PaginaAdministracion.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -253,6 +260,9 @@
     <Content Include="Content\bootstrap-grid.min.css.map" />
     <Content Include="Content\bootstrap-grid.css.map" />
     <Content Include="Site.Master" />
+    <Content Include="TotalManager.aspx" />
+    <Content Include="Content\total-manager.css" />
+    <Content Include="Scripts\total-manager.js" />
     <Content Include="Scripts\buscador-clientes.js" />
     <Content Include="Scripts\bootstrap.min.js.map" />
     <Content Include="Scripts\bootstrap.js.map" />
@@ -268,6 +278,17 @@
     </None>
   </ItemGroup>
   <ItemGroup />
+  <ItemGroup>
+    <Compile Include="Seguridad\PaginaRecuperacion.cs" />
+    <Compile Include="RecuperarContrasena.aspx.cs"><DependentUpon>RecuperarContrasena.aspx</DependentUpon></Compile>
+    <Compile Include="RecuperarContrasena.aspx.designer.cs"><DependentUpon>RecuperarContrasena.aspx</DependentUpon></Compile>
+    <Compile Include="RestablecerContrasena.aspx.cs"><DependentUpon>RestablecerContrasena.aspx</DependentUpon></Compile>
+    <Compile Include="RestablecerContrasena.aspx.designer.cs"><DependentUpon>RestablecerContrasena.aspx</DependentUpon></Compile>
+    <Content Include="RecuperarContrasena.aspx" />
+    <Content Include="RestablecerContrasena.aspx" />
+    <Content Include="Scripts\recuperacion.js" />
+    <Content Include="Content\recuperacion.css" />
+  </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
@@ -306,6 +327,9 @@
     </ProjectReference>
     <ProjectReference Include="..\Datos\Datos.csproj">
       <Name>Datos</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Notificaciones\Notificaciones.csproj">
+      <Name>Notificaciones</Name>
     </ProjectReference>
   </ItemGroup>
 </Project>

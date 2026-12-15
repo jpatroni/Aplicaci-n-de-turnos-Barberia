@@ -5,7 +5,7 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <div class="container inicio-pagina">
         <header class="inicio-bienvenida">
-            <div><h1><%: Saludo %></h1><p>Elegí tu próximo turno. El resto, dejalo en nuestras manos.</p></div>
+            <div><h1><%: Saludo %></h1><p><strong><%= NombreBarberia %></strong> · Elegí tu próximo turno.</p></div>
             <span class="inicio-horario"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg> Martes a sábado · 9 a 21 h</span>
         </header>
         <asp:Label ID="lblAvisoInicio" runat="server" CssClass="inicio-aviso" role="status" />
@@ -14,7 +14,7 @@
                 <div class="inicio-reserva-texto">
                     <h2 id="tituloReservaInicio">Un buen corte.<br />Un momento para vos.</h2>
                     <p>Tu servicio, tu barbero y un horario que te quede bien.</p>
-                    <a class="btn btn-dorado inicio-accion" href="<%= ResolveUrl("~/ReservarTurno.aspx") %>">
+                    <a class="btn btn-dorado inicio-accion" href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoReserva %>">
                         <svg class="icono" aria-hidden="true"><use href="#icon-calendario" /></svg>
                         Reservar turno
                         <svg class="icono inicio-flecha" aria-hidden="true"><use href="#icon-flecha" /></svg>
@@ -24,7 +24,7 @@
             </section>
 
         <section class="inicio-seccion inicio-servicios-seccion" aria-labelledby="tituloServiciosInicio">
-            <div class="inicio-seccion-cabecera"><div><h2 id="tituloServiciosInicio">Nuestros servicios</h2><p>Encontrá el cuidado que va con vos.</p></div><a class="inicio-enlace" href="<%= ResolveUrl("~/Servicios.aspx") %>">Ver todos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a></div>
+            <div class="inicio-seccion-cabecera"><div><h2 id="tituloServiciosInicio">Nuestros servicios</h2><p>Encontrá el cuidado que va con vos.</p></div><a class="inicio-enlace" href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoServicios %>">Ver todos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a></div>
             <div class="inicio-servicios">
                 <asp:Repeater ID="rptInicioServicios" runat="server" OnItemCommand="rptInicioServicios_ItemCommand">
                     <ItemTemplate>
@@ -47,7 +47,7 @@
                             <img src='<%# ObtenerFotoLocal(Eval("FotoUrl")) %>' data-fallback='<%# ResolveUrl("~/Imagenes/Barberos/sin-foto.png") %>' onerror="this.onerror=null;this.src=this.dataset.fallback;" alt='<%#: "Foto de " + Eval("Nombre") + " " + Eval("Apellido") %>' loading="lazy" width="92" height="92" />
                             <h3><%#: Eval("Nombre") %> <%#: Eval("Apellido") %></h3>
                             <p><%#: Eval("Especialidad") %></p>
-                            <a class="inicio-barbero-enlace" href='<%# ResolveUrl("~/ReservarTurno.aspx") + "?idBarbero=" + Eval("Id") %>'>Ver horarios <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
+                            <a class="inicio-barbero-enlace" href='<%# UrlReservaBarbero(Eval("Id")) %>'>Ver horarios <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
                         </article>
                     </ItemTemplate>
                 </asp:Repeater>
@@ -63,7 +63,7 @@
                     <p class="inicio-proxima-fecha"><asp:Literal ID="litProximaFecha" runat="server" Mode="Encode" /></p>
                     <p class="inicio-proxima-hora"><asp:Literal ID="litProximaHora" runat="server" Mode="Encode" /> <span>hs</span></p>
                     <p class="inicio-proxima-barbero">Con <asp:Literal ID="litProximoBarbero" runat="server" Mode="Encode" /></p>
-                    <a class="inicio-enlace" href="<%= ResolveUrl("~/MiCuenta.aspx#mis-turnos") %>">Ver mis turnos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
+                    <a class="inicio-enlace" href="<%= ((Aplicación_de_turnos_Barberia.Site)Master).DestinoCuenta + "#mis-turnos" %>">Ver mis turnos <svg class="icono" aria-hidden="true"><use href="#icon-flecha" /></svg></a>
                 </asp:Panel>
                 <asp:Panel ID="pnlSinTurno" runat="server" CssClass="inicio-sin-turno">
                     <p class="inicio-proxima-vacio-titulo">Hacete un lugar en la agenda.</p>

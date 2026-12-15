@@ -1,5 +1,6 @@
 ﻿using Barberia.Api.Dtos;
 using Microsoft.Data.SqlClient;
+using Barberia.Api.Seguridad;
 
 
 
@@ -10,52 +11,62 @@ namespace Barberia.Api.Infraestructura
     public class ConsultaServiciosSql
     {
         private readonly ConexionSql _conexionSql;
+        private readonly ContextoBarberia _contexto;
 
-        public ConsultaServiciosSql(ConexionSql conexionSql)
+        public ConsultaServiciosSql(ConexionSql conexionSql, ContextoBarberia contexto)
         {
             _conexionSql = conexionSql;
+            _contexto = contexto;
         }
 
         private const string SqlListarActivos = @"
-    SELECT Id, Nombre, Precio, DuracionMinutos
-    FROM dbo.Servicios
-    WHERE Activo = 1
-    ORDER BY Nombre;";
+    SELECT s.Id, s.Nombre, s.Precio, s.DuracionMinutos
+    FROM dbo.Servicios s
+    INNER JOIN dbo.Barberias b ON b.Id = s.BarberiaId AND b.Activo = 1
+    WHERE s.BarberiaId = @BarberiaId AND s.Activo = 1
+    ORDER BY s.Nombre, s.Id;";
 
         private const string SqlBuscarPorId = @"
-    SELECT Id, Nombre, Precio, DuracionMinutos
-    FROM dbo.Servicios
-    WHERE Id = @Id
-      AND Activo = 1;";
+    SELECT s.Id, s.Nombre, s.Precio, s.DuracionMinutos
+    FROM dbo.Servicios s
+    INNER JOIN dbo.Barberias b ON b.Id = s.BarberiaId AND b.Activo = 1
+    WHERE s.Id = @Id AND s.BarberiaId = @BarberiaId
+      AND s.Activo = 1;";
 
         private const string SqlBuscarPorNombre = @"
-    SELECT Id, Nombre, Precio, DuracionMinutos
-    FROM dbo.Servicios
-    WHERE Activo = 1
-      AND Nombre LIKE @Nombre
-    ORDER BY Nombre;";
+    SELECT s.Id, s.Nombre, s.Precio, s.DuracionMinutos
+    FROM dbo.Servicios s
+    INNER JOIN dbo.Barberias b ON b.Id = s.BarberiaId AND b.Activo = 1
+    WHERE s.BarberiaId = @BarberiaId AND s.Activo = 1
+      AND s.Nombre LIKE @Nombre
+    ORDER BY s.Nombre, s.Id;";
 
         private const string SqlCrear = @"
 INSERT INTO dbo.Servicios
-(Nombre, Precio, DuracionMinutos, Activo)
+(BarberiaId, Nombre, Precio, DuracionMinutos, Activo)
 OUTPUT INSERTED.Id
-VALUES
-(@Nombre, @Precio, @DuracionMinutos, 1);";
+SELECT b.Id, @Nombre, @Precio, @DuracionMinutos, 1
+FROM dbo.Barberias b
+WHERE b.Id = @BarberiaId AND b.Activo = 1;";
 
         //consulta de update
         private const string SqlActualizar = @" 
-    UPDATE dbo.Servicios
+    UPDATE s
     SET Nombre = @Nombre,
         Precio = @Precio,
         DuracionMinutos = @DuracionMinutos
-    WHERE Id = @Id
-      AND Activo = 1;";
+    FROM dbo.Servicios s
+    INNER JOIN dbo.Barberias b ON b.Id = s.BarberiaId AND b.Activo = 1
+    WHERE s.Id = @Id AND s.BarberiaId = @BarberiaId
+      AND s.Activo = 1;";
 
         private const string SqlDarDeBaja = @"
-    UPDATE dbo.Servicios
+    UPDATE s
     SET Activo = 0
-    WHERE Id = @Id
-      AND Activo = 1;";
+    FROM dbo.Servicios s
+    INNER JOIN dbo.Barberias b ON b.Id = s.BarberiaId AND b.Activo = 1
+    WHERE s.Id = @Id AND s.BarberiaId = @BarberiaId
+      AND s.Activo = 1;";
 
 
         public List<ServicioRespuesta> ListarActivos()
@@ -63,7 +74,7 @@ VALUES
             var servicios = new List<ServicioRespuesta>();
 
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlListarActivos, conexion);
+            using var comando = CrearComando(SqlListarActivos, conexion);
 
             conexion.Open();
 
@@ -80,7 +91,7 @@ VALUES
         public ServicioRespuesta? BuscarPorId(int id)
         {
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlBuscarPorId, conexion);
+            using var comando = CrearComando(SqlBuscarPorId, conexion);
 
             comando.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = id;
 
@@ -102,7 +113,7 @@ VALUES
             var servicios = new List<ServicioRespuesta>();
 
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlBuscarPorNombre, conexion);
+            using var comando = CrearComando(SqlBuscarPorNombre, conexion);
 
             comando.Parameters
                 .Add("@Nombre", System.Data.SqlDbType.NVarChar, -1)
@@ -134,7 +145,7 @@ VALUES
         public int Crear(CrearServicioSolicitud solicitud)
         {
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlCrear, conexion);
+            using var comando = CrearComando(SqlCrear, conexion);
 
             AgregarParametrosServicio(
        comando,
@@ -150,7 +161,7 @@ VALUES
         public bool Actualizar(int id, ActualizarServicioSolicitud solicitud)
         {
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlActualizar, conexion);
+            using var comando = CrearComando(SqlActualizar, conexion);
 
             AgregarParametrosServicio(
                 comando,
@@ -173,7 +184,7 @@ VALUES
         public bool DarDeBaja(int id)
         {
             using var conexion = _conexionSql.CrearConexion();
-            using var comando = new SqlCommand(SqlDarDeBaja, conexion);
+            using var comando = CrearComando(SqlDarDeBaja, conexion);
 
             comando.Parameters
                 .Add("@Id", System.Data.SqlDbType.Int)
@@ -185,6 +196,14 @@ VALUES
         }
 
 
+
+        private SqlCommand CrearComando(string sql, SqlConnection conexion)
+        {
+            int barberiaId = _contexto.BarberiaId;
+            var comando = new SqlCommand(sql, conexion);
+            comando.Parameters.Add("@BarberiaId", System.Data.SqlDbType.Int).Value = barberiaId;
+            return comando;
+        }
 
         private void AgregarParametrosServicio(
     SqlCommand comando,
