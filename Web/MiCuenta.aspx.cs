@@ -81,7 +81,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private void MostrarTurnos(List<Turno> turnos)
         {
-            DateTime ahora = DateTime.Now;
+            DateTime ahora = HorarioTurnos.Ahora;
             var proximos = turnos.Where(t => ReglasTurno.EsProximo(t, ahora)).OrderBy(t => t.FechaHora).ToList();
             var historial = turnos.Where(t => !ReglasTurno.EsProximo(t, ahora)).OrderByDescending(t => t.FechaHora).ToList();
             lblActivos.Text = proximos.Count.ToString(Cultura);

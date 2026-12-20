@@ -31,6 +31,7 @@ local. No están preparados para ejecutarse directamente sobre el hosting.
 | `08_Local_CuentasYClientesPorBarberia.sql` | Barbería obligatoria en fichas, perfiles coherentes y clave compuesta entre cuenta y ficha. |
 | `09_Local_EnlacesDeRegistro.sql` | Slug público con formato válido y unicidad por local. |
 | `10_Local_RecuperacionContrasenas.sql` | Versión de credenciales, recuperación de uso único, límites de solicitud y cola de correo. |
+| `11_Local_RecordatoriosTurnos.sql` | Agenda en UTC y cola de recordatorios con relaciones compuestas por barbería. |
 
 Los scripts conservan datos existentes y se pueden repetir. Si detectan relaciones
 incoherentes, abortan el cambio. El esquema previo de barberías y asignación de
@@ -197,12 +198,46 @@ la revisión automática bloqueó la captura con Chrome sin indicar un motivo es
 
 ## Pendientes antes de habilitar varios locales
 
+### Preferencias de WhatsApp del cliente
+
+El 19/12/2026 se agregó `/b/{slug}/avisos`, con acceso desde Mi cuenta. La
+pantalla permite autorizar recordatorios del propio local y retirar la autorización.
+El número se guarda separado del contacto general; retirarla elimina ese destino
+sin modificar el correo, las reservas ni las preferencias de otros clientes.
+
+`12_Local_PreferenciasWhatsApp.sql` prepara una tabla nueva con claves compuestas
+por barbería/ficha y barbería/cuenta. No habilita a clientes existentes. La capa
+Datos deriva la ficha de la cuenta autenticada y revalida perfil Cliente, local,
+ficha activa y versión de credenciales dentro de la transacción. El formulario
+tiene token por sesión, cuenta y local, además de ViewStateUserKey y respuestas
+sin caché. No admite elegir al titular mediante campos o parámetros de URL.
+
+Se conservan fecha UTC y versión del texto de autorización. El registro no
+acredita posesión del teléfono; esa verificación, el transporte real,
+las credenciales por emisor, los estados de entrega y el despliegue siguen
+pendientes. Los recordatorios por mail mantienen su funcionamiento separado.
+Las pruebas están en `Pruebas/PreferenciasWhatsApp`.
+
+Verificación del 19/12/2026: compilación de Web correcta y 44 comprobaciones
+SQL/HTTP correctas, con dos clientes de A y uno de B. Se eliminaron la base
+y el IIS temporales, sin mensajes reales. La migración 12 se aplicó en
+`BarberiaDB` local y la tabla comenzó vacía. No se aplicó en el hosting.
+
+### Integración y despliegue
+
+La cola de WhatsApp y su procesador por barbería se verificaron el 19/12/2026
+con 47 comprobaciones SQL/HTTP simulado. El script 13 se aplicó localmente con
+la cola vacía y sin iniciar un proceso. Los mensajes con resultado incierto no
+se reenvían automáticamente. La aceptación del proveedor no se confunde con
+entrega al teléfono. Esta etapa sigue sin transporte real ni programador activo.
+
 La recuperación local se verificó el 15/12/2026 con 43 comprobaciones HTTP/SQL en
 `Pruebas/RecuperacionHttp`, 43 regresiones de TotalManager y 114 pruebas habituales
 de la API. La dueña completó la configuración privada del SMTP local y confirmó
 la recepción real del enlace, el cambio de contraseña y el nuevo ingreso.
-Los recordatorios todavía no están implementados y falta preparar la ejecución
-del procesador en producción.
+Los recordatorios están implementados localmente y cuentan con 42 comprobaciones
+SQL de aislamiento, fechas, cancelación, reprogramación, concurrencia y reintentos.
+Falta la prueba manual de un recordatorio y preparar los procesadores en producción.
 
 - Completar los recorridos restantes del personal (por ejemplo, el alta de clientes
   desde Administración) y revisar cachés, sesiones, exportaciones y mensajes de error
@@ -211,7 +246,7 @@ del procesador en producción.
   el modelo de identidad para clientes de varios locales antes de cambiar esa
   restricción; cambiarla sola volvería ambiguo el login actual de la API.
 - Completar la gestión posterior de empleados y revisar visualmente el panel TotalManager.
-- Llevar la recuperación local verificada al hosting y construir los recordatorios
+- Llevar la recuperación local verificada y los recordatorios al hosting
   conforme a `PLAN_Correos.md`, con configuración privada y verificación del
   programador del hosting. El cambio de contraseña invalida
   sesiones Web y JWT anteriores mediante `VersionCredenciales`.

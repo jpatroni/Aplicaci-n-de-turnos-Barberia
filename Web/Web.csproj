@@ -118,6 +118,8 @@
     <Content Include="Recepcion.aspx" />
     <Content Include="NuevoCliente.aspx" />
     <Content Include="MiCuenta.aspx" />
+    <Content Include="AvisosTurnos.aspx" />
+    <Content Include="Content\avisos-turnos.css" />
     <Content Include="Content\mi-cuenta.css" />
     <Content Include="Content\nuevo-cliente.css" />
     <Content Include="RegistrateForm.aspx" />
@@ -149,6 +151,13 @@
     </Compile>
     <Compile Include="MiCuenta.aspx.designer.cs">
       <DependentUpon>MiCuenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AvisosTurnos.aspx.cs">
+      <DependentUpon>AvisosTurnos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AvisosTurnos.aspx.designer.cs">
+      <DependentUpon>AvisosTurnos.aspx</DependentUpon>
     </Compile>
     <Compile Include="NuevoCliente.aspx.designer.cs">
       <DependentUpon>NuevoCliente.aspx</DependentUpon>
@@ -211,11 +220,20 @@
     </Compile>
     <Compile Include="Seguridad\Contrasenas.cs" />
     <Compile Include="Seguridad\NavegacionBarberia.cs" />
-    <Compile Include="Seguridad\PaginaBarberia.cs" />
+    <Compile Include="Seguridad\PaginaBarberia.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="Seguridad\SesionBarberia.cs" />
-    <Compile Include="Seguridad\PaginaTotalManager.cs" />
-    <Compile Include="TotalManager.aspx.cs"><DependentUpon>TotalManager.aspx</DependentUpon></Compile>
-    <Compile Include="TotalManager.aspx.designer.cs"><DependentUpon>TotalManager.aspx</DependentUpon></Compile>
+    <Compile Include="Seguridad\PaginaTotalManager.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="TotalManager.aspx.cs">
+      <DependentUpon>TotalManager.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="TotalManager.aspx.designer.cs">
+      <DependentUpon>TotalManager.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Archivos\AlmacenFotosBarberos.cs" />
     <Compile Include="Seguridad\PaginaAdministracion.cs">
       <SubType>ASPXCodeBehind</SubType>
@@ -279,11 +297,23 @@
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>
-    <Compile Include="Seguridad\PaginaRecuperacion.cs" />
-    <Compile Include="RecuperarContrasena.aspx.cs"><DependentUpon>RecuperarContrasena.aspx</DependentUpon></Compile>
-    <Compile Include="RecuperarContrasena.aspx.designer.cs"><DependentUpon>RecuperarContrasena.aspx</DependentUpon></Compile>
-    <Compile Include="RestablecerContrasena.aspx.cs"><DependentUpon>RestablecerContrasena.aspx</DependentUpon></Compile>
-    <Compile Include="RestablecerContrasena.aspx.designer.cs"><DependentUpon>RestablecerContrasena.aspx</DependentUpon></Compile>
+    <Compile Include="Seguridad\PaginaRecuperacion.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RecuperarContrasena.aspx.cs">
+      <DependentUpon>RecuperarContrasena.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RecuperarContrasena.aspx.designer.cs">
+      <DependentUpon>RecuperarContrasena.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RestablecerContrasena.aspx.cs">
+      <DependentUpon>RestablecerContrasena.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RestablecerContrasena.aspx.designer.cs">
+      <DependentUpon>RestablecerContrasena.aspx</DependentUpon>
+    </Compile>
     <Content Include="RecuperarContrasena.aspx" />
     <Content Include="RestablecerContrasena.aspx" />
     <Content Include="Scripts\recuperacion.js" />

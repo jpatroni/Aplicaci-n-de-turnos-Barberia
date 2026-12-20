@@ -18,7 +18,7 @@ namespace Dominio
 
         public static string ValidarFecha(DateTime fecha)
         {
-            if (fecha.Date < DateTime.Today)
+            if (fecha.Date < HorarioTurnos.Ahora.Date)
                 return "Elegí una fecha de hoy en adelante.";
 
             if (!EsDiaDeAtencion(fecha))

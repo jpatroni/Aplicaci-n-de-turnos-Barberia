@@ -73,7 +73,7 @@ namespace Aplicación_de_turnos_Barberia
             var cliente = Session["Cliente"] as Cliente;
             if (cliente == null || !(Session["PerfilUsuario"] is PerfilUsuario perfil)
                 || perfil != PerfilUsuario.Cliente) return;
-            DateTime ahora = DateTime.Now;
+            DateTime ahora = HorarioTurnos.Ahora;
             var turno = new TurnoDatos().ListarPorCliente(cliente.Id, BarberiaId)
                 .Where(t => ReglasTurno.EsProximo(t, ahora))
                 .OrderBy(t => t.FechaHora).FirstOrDefault();

@@ -19,6 +19,7 @@ namespace Aplicación_de_turnos_Barberia
             RouteTable.Routes.MapPageRoute("RecuperacionBarberia", "b/{barberia}/recuperar", "~/RecuperarContrasena.aspx");
             RouteTable.Routes.MapPageRoute("ReservaBarberia", "b/{barberia}/reservar", "~/ReservarTurno.aspx");
             RouteTable.Routes.MapPageRoute("CuentaBarberia", "b/{barberia}/mi-cuenta", "~/MiCuenta.aspx");
+            RouteTable.Routes.MapPageRoute("AvisosBarberia", "b/{barberia}/avisos", "~/AvisosTurnos.aspx");
             RouteTable.Routes.MapPageRoute("RegistroExitosoBarberia", "b/{barberia}/registro-exitoso", "~/RegistroExitoso.aspx");
             RouteTable.Routes.MapPageRoute(
                 "RegistroBarberia", "b/{barberia}/registro", "~/RegistrateForm.aspx");

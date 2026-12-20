@@ -20,6 +20,8 @@
                     </dl>
                 </header>
 
+                <p class="cuenta-aviso"><a class="cuenta-enlace" href="<%= Server.HtmlEncode(Aplicación_de_turnos_Barberia.Seguridad.NavegacionBarberia.Url(this, "Avisos")) %>">Configurar avisos de mis turnos</a></p>
+
                 <section class="cuenta-seccion" id="mis-turnos" aria-labelledby="tituloMisTurnos">
                     <div class="cuenta-titulo-seccion">
                         <div><h2 id="tituloMisTurnos">Mis turnos</h2><p>Tus reservas y el historial, en un mismo lugar.</p></div>

@@ -83,7 +83,7 @@ namespace Datos
                  hora = hora.AddMinutes(30))
             {
                
-                if (hora <= DateTime.Now)
+                if (hora <= HorarioTurnos.Ahora)
                     continue;
 
                 DateTime finNuevoTurno = hora.AddMinutes(duracionMinutos);
@@ -116,7 +116,7 @@ namespace Datos
             int servicioId, DateTime fechaHora, int barberiaId)
         {
             if (barberiaId <= 0 || clienteId <= 0 || barberoId <= 0 || servicioId <= 0
-                || fechaHora <= DateTime.Now)
+                || fechaHora <= HorarioTurnos.Ahora)
                 return false;
 
             using (var conexion = ConexionDatos.CrearConexion())
@@ -397,7 +397,7 @@ namespace Datos
             WHERE Id = @TurnoId
               AND BarberiaId = @BarberiaId
               AND Estado = 'Confirmado'
-              AND FechaHora > GETDATE()
+              AND FechaHora > @Ahora
               AND EXISTS (
                   SELECT 1 FROM dbo.Barberias
                   WHERE Id = @BarberiaId AND Activo = 1
@@ -410,6 +410,7 @@ namespace Datos
 
                     conexion.Open();
 
+                    comando.Parameters.Add("@Ahora", SqlDbType.DateTime2).Value = HorarioTurnos.Ahora;
                     return comando.ExecuteNonQuery() > 0;
                 }
             }
@@ -437,12 +438,13 @@ namespace Datos
         WHERE t.Id = @TurnoId
           AND t.BarberiaId = @BarberiaId
           AND t.Estado = 'Confirmado'
-          AND t.FechaHora > GETDATE();";
+          AND t.FechaHora > @Ahora;";
 
             using (var comando = new SqlCommand(sql, conexion, transaccion))
             {
                 comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
                 comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
+                comando.Parameters.Add("@Ahora", SqlDbType.DateTime2).Value = HorarioTurnos.Ahora;
 
                 using (var lector = comando.ExecuteReader())
                 {
@@ -514,7 +516,8 @@ namespace Datos
         {
             const string sql = @"
         UPDATE dbo.Turnos
-        SET FechaHora = @NuevaFechaHora
+        SET AgendaActualizadaUtc=CASE WHEN FechaHora<>@NuevaFechaHora THEN SYSUTCDATETIME() ELSE AgendaActualizadaUtc END,
+            FechaHora = @NuevaFechaHora
         WHERE Id = @TurnoId
           AND BarberiaId = @BarberiaId
           AND Estado = 'Confirmado';";
@@ -540,7 +543,7 @@ namespace Datos
 //Confirmar la transacción si todo salió bien.
         public bool ReprogramarTurno(int turnoId, DateTime nuevaFechaHora, int barberiaId)
         {
-            if (turnoId <= 0 || barberiaId <= 0 || nuevaFechaHora <= DateTime.Now)
+            if (turnoId <= 0 || barberiaId <= 0 || nuevaFechaHora <= HorarioTurnos.Ahora)
                 return false;
 
             using (SqlConnection conexion = ConexionDatos.CrearConexion())

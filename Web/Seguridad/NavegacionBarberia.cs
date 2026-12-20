@@ -50,6 +50,7 @@ namespace Aplicación_de_turnos_Barberia.Seguridad
                 case "Recuperacion": return "~/RecuperarContrasena.aspx";
                 case "Reserva": return "~/ReservarTurno.aspx";
                 case "Cuenta": return "~/MiCuenta.aspx";
+                case "Avisos": return "~/AvisosTurnos.aspx";
                 case "RegistroExitoso": return "~/RegistroExitoso.aspx";
                 default: throw new ArgumentException("Destino de navegación desconocido.", nameof(destino));
             }

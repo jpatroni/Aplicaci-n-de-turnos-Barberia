@@ -14,6 +14,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BaseDeDatos", "BaseDeDatos"
 		BaseDeDatos\02_ClientesYUsuarios.sql = BaseDeDatos\02_ClientesYUsuarios.sql
 		BaseDeDatos\03_ActualizarServicios_Activo.sql = BaseDeDatos\03_ActualizarServicios_Activo.sql
 		BaseDeDatos\04_ActualizarClientes_Activo.sql = BaseDeDatos\04_ActualizarClientes_Activo.sql
+		BaseDeDatos\11_Local_RecordatoriosTurnos.sql = BaseDeDatos\11_Local_RecordatoriosTurnos.sql
 		BaseDeDatos\BarberiaDB.sql = BaseDeDatos\BarberiaDB.sql
 		BaseDeDatos\BarberosTabla.sql = BaseDeDatos\BarberosTabla.sql
 		BaseDeDatos\TurnosTabla.sql = BaseDeDatos\TurnosTabla.sql

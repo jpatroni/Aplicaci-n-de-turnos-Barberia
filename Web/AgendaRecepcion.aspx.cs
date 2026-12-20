@@ -69,7 +69,7 @@ namespace Aplicación_de_turnos_Barberia
         {
             if(!IsPostBack)
             {
-                calAgenda.SelectedDate = DateTime.Today;
+                calAgenda.SelectedDate = HorarioTurnos.Ahora.Date;
             }
 
 
@@ -272,8 +272,8 @@ namespace Aplicación_de_turnos_Barberia
             ddlNuevoHorario.Items.Add(
                 new ListItem("Seleccioná un horario", ""));
 
-            DateTime hora = DateTime.Today.AddHours(9);
-            DateTime cierre = DateTime.Today.AddHours(21);
+            DateTime hora = HorarioTurnos.Ahora.Date.AddHours(9);
+            DateTime cierre = HorarioTurnos.Ahora.Date.AddHours(21);
 
             while (hora < cierre)
             {
@@ -329,7 +329,7 @@ namespace Aplicación_de_turnos_Barberia
                 Servicio  = turno.Servicio.Nombre,
                     Estado = turno.Estado.ToString(),
                     PuedeModificar = turno.Estado == EstadoTurno.Confirmado
-    && turno.FechaHora > DateTime.Now
+    && turno.FechaHora > HorarioTurnos.Ahora
 
 
                 }).ToList();
@@ -397,7 +397,7 @@ namespace Aplicación_de_turnos_Barberia
 
         private bool EsFechaHoraFutura(DateTime fechaHora)
         {
-            return fechaHora > DateTime.Now;
+            return fechaHora > HorarioTurnos.Ahora;
         }
 
 

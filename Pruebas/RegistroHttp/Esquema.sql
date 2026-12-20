@@ -56,6 +56,7 @@ CREATE TABLE dbo.Turnos (
     BarberoId INT NOT NULL REFERENCES dbo.Barberos(Id),
     ServicioId INT NOT NULL REFERENCES dbo.Servicios(Id),
     FechaHora DATETIME2 NOT NULL,
+    AgendaActualizadaUtc DATETIME2 NULL DEFAULT(SYSUTCDATETIME()),
     Estado NVARCHAR(20) NOT NULL DEFAULT(N'Confirmado')
 );
 

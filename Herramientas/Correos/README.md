@@ -2,7 +2,7 @@
 
 Esta herramienta es del operador. No se publica dentro de la carpeta web.
 La web guarda solicitudes en SQL; un procesador separado envía los pendientes.
-Los recordatorios de turnos todavía no están implementados.
+Los recordatorios de turnos tienen su propio modo de ejecución, descrito abajo.
 
 Estado al 15/12/2026: la dueña configuró la casilla y verificó manualmente el
 recorrido local completo con entrega real a Gmail, cambio de contraseña e ingreso
@@ -33,6 +33,31 @@ No hace falta ingresar contraseñas de clientes en la herramienta. La clave SMTP
 y la clave HMAC no se imprimen, no se incluyen en informes y no se guardan en Git.
 Las variables de entorno son configuración privada del operador; un proceso con
 acceso al mismo usuario puede leerlas. No equivalen a una bóveda de secretos.
+
+## Activar recordatorios locales
+
+La casilla ya configurada se reutiliza. Compilar `Correos.csproj` en Release
+(`/restore /t:Build /p:Configuration=Release`) y abrir en el Explorador de Windows
+`IniciarRecordatoriosLocales.cmd`. El script ejecuta
+`bin\Release\net48\BarberUP.Correos.exe recordatorios --local` y consulta cada
+30 segundos. Mantener esa consola abierta y detenerla con Ctrl+C.
+
+El proceso anterior de recuperación sigue funcionando por separado. La versión
+Release permite compilar el modo nuevo sin cerrar el procesador Debug que ya
+estaba ejecutándose. No ejecutar dos copias innecesariamente. Ambos modos usan
+la misma conexión y casilla configuradas, y tienen colas SQL independientes.
+
+El nuevo modo procesa las reservas elegibles de todos los locales activos de la
+base local y envía al correo vigente de cada ficha de cliente. Un aviso incluye
+local, fecha, hora de Argentina, barbero, servicio y el enlace del propio local.
+Las reservas hechas o reprogramadas con menos de 24 horas no tienen ese aviso.
+La cola permite recuperar una interrupción de hasta una hora desde la fecha de
+envío prevista; después descarta el aviso. No se generaron ni enviaron recordatorios
+para los datos reales durante las pruebas automáticas.
+
+Esta función está implementada localmente y aún no se publicó. En producción,
+`recordatorios --servidor` exige una conexión explícita y un proceso programado
+permanente; la consola de esta computadora sirve para desarrollo.
 
 ## Variables del servidor
 

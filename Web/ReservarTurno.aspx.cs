@@ -50,7 +50,7 @@ namespace Aplicación_de_turnos_Barberia
             pnlClienteRecepcion.Visible = EsReservaDeRecepcion();
             lnkVolver.NavigateUrl = EsReservaDeRecepcion() ? "~/Recepcion.aspx" : NavegacionBarberia.Url(this, "Servicios");
             lnkVolver.Text = EsReservaDeRecepcion() ? "Volver a Recepción" : "Volver a servicios";
-            txtFecha.Attributes["min"] = DateTime.Today.ToString("yyyy-MM-dd");
+            txtFecha.Attributes["min"] = HorarioTurnos.Ahora.Date.ToString("yyyy-MM-dd");
             if (!IsPostBack)
             {
                 ReiniciarHorarios();
@@ -361,7 +361,7 @@ namespace Aplicación_de_turnos_Barberia
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaHora))
                 return "Seleccioná un horario disponible.";
 
-            if (fechaHora <= DateTime.Now)
+            if (fechaHora <= HorarioTurnos.Ahora)
                 return "Ese horario ya pasó. Consultá nuevamente la disponibilidad.";
 
             solicitud = new Turno

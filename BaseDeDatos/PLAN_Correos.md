@@ -82,22 +82,62 @@ Referencia: [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.o
 
 ## Recordatorios de turnos
 
-Pendientes de implementación; son el siguiente bloque después de verificar recuperación.
+Requisito confirmado por la dueña el 19/12/2026: conservar los recordatorios por
+correo además de incorporar WhatsApp. WhatsApp no reemplaza al correo. Cada
+canal debe llevar su estado de envío por separado: enviar o fallar por uno no
+debe consumir ni bloquear el pendiente del otro. El canal WhatsApp requiere
+el consentimiento del cliente y su integración propia antes de habilitarse.
+La versión actual de `ProcesadorRecordatorios` sigue siendo de correo.
 
-- Un proceso del servidor prepara el aviso para unas 24 horas antes de cada turno.
-  Debe interpretar la fecha en la zona horaria del negocio y programar en UTC,
-  aunque el servidor del hosting se encuentre en otro país.
-- Registrar una clave única por barbería, turno y fecha de la reserva. La cola de
-  envíos debe persistir en SQL y coordinar ejecuciones simultáneas y reintentos.
+El 19/12/2026 se implementó la cola independiente de WhatsApp (script 13) y
+su procesador por barbería. Se verificaron 47 comprobaciones con SQL real y
+emisores simulados, incluido procesar el mismo turno por correo después de
+WhatsApp sin consumir el pendiente del otro canal. No se conectó un transporte
+real ni se activó un programador. Ver `Herramientas/WhatsApp/PLANTILLA_RecordatorioTurno.md`.
+
+Implementados localmente el 15/12/2026. La migración
+`11_Local_RecordatoriosTurnos.sql` ya se aplicó en `BarberiaDB`, sin cambiar las
+reservas existentes. La activación del procesador de recordatorios se realiza
+por separado; el proceso de recuperación que ya estaba abierto no cambia de función.
+
+- `RecordatorioTurnoDatos` prepara la cola y `ProcesadorRecordatorios` envía los
+  pendientes. El aviso se programa 24 horas antes de `FechaHora`, interpretada en
+  `Argentina Standard Time`, y se guarda en UTC. Esta versión está destinada a
+  barberías de Argentina; todavía no hay selección de zona por local.
+- La clave única por barbería, turno y fecha evita programar dos veces el mismo
+  aviso. La cola SQL coordina planificadores y reservas de envío, con cinco minutos
+  de reserva por procesador y un máximo de cinco intentos. Los reintentos esperan
+  dos minutos multiplicados por el número de intento.
 - Antes de enviar, comprobar que el local, cliente, barbero y servicio pertenezcan
   a la misma barbería y que el turno siga confirmado con la misma fecha. Cancelar
   avisos pendientes cuando el turno ya no corresponda.
 - El mensaje incluye nombre del local, día, hora, servicio y barbero. Enviar a una
   sola persona; no agrupar destinatarios de distintos clientes o barberías.
-- Definir el tratamiento de turnos creados o reprogramados con menos de 24 horas:
-  una confirmación inmediata puede cubrirlos, sin fingir un recordatorio anterior.
-- Probar reinicios, reprogramación, cancelación, bajas, zonas horarias, reintentos
-  y aislamiento entre locales con un emisor de prueba, sin mandar correos reales.
+- Los turnos creados o reprogramados con menos de 24 horas no generan este aviso.
+  Una confirmación inmediata queda fuera de esta versión. `AgendaActualizadaUtc`
+  registra cuándo se creó o cambió la agenda; las reservas anteriores a la
+  migración conservan NULL y se incorporan solo si aún están a 24 horas o más.
+- Si un proceso se detiene, se recuperan envíos dentro de una hora desde la fecha
+  programada. Al superar ese margen se descartan, para no enviar un recordatorio
+  de 24 horas cuando el turno ya está próximo. Reprogramar cancela el aviso viejo;
+  volver al horario original puede reactivar un único aviso todavía no enviado.
+- Las decisiones de agenda usan `HorarioTurnos.Ahora`, incluidas cancelación y
+  reprogramación, en lugar de depender de la hora local del servidor de aplicación
+  o SQL. La conversión de fechas usa las reglas de zona de Windows/SQL Server.
+
+Verificación: 42 comprobaciones con SQL real y emisor simulado en
+`Pruebas/Recordatorios`. Cubren horario, límites, reinicios, reprogramación,
+cancelación, bajas, correo vigente, concurrencia, reservas de envío, fallos y
+aislamiento entre dos locales. La base temporal se eliminó y no se enviaron
+recordatorios reales. Falta la prueba manual de un recordatorio y el despliegue.
+
+Regresiones después del cambio: 43 comprobaciones de recuperación y 43 de
+TotalManager correctas. Las compilaciones de la web en Debug y del procesador
+en Release finalizaron correctamente. Las bases temporales se eliminaron y
+solo quedó ejecutándose el IIS Express habitual de la usuaria.
+
+Referencias técnicas: [conversión de zona en SQL Server](https://learn.microsoft.com/sql/t-sql/queries/at-time-zone-transact-sql),
+[conversión explícita en .NET](https://learn.microsoft.com/dotnet/api/system.timezoneinfo.converttimetoutc).
 
 SMTP no garantiza por sí mismo una entrega exactamente una vez. La cola puede
 impedir programar dos veces el mismo aviso, pero debe contemplar un fallo ocurrido

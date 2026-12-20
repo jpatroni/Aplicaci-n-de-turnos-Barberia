@@ -13,25 +13,30 @@ internal static class Program
         try
         {
             if (args.Length == 1 && args[0] == "configurar") { Configurar(); return 0; }
-            if (args.Length != 2 || (args[0] != "procesar" && args[0] != "escuchar")
+            if (args.Length != 2 || (args[0] != "procesar" && args[0] != "escuchar" && args[0] != "recordatorios")
                 || (args[1] != "--local" && args[1] != "--servidor"))
             {
                 Console.WriteLine("Uso: BarberUP.Correos configurar");
                 Console.WriteLine("     BarberUP.Correos procesar --local|--servidor");
                 Console.WriteLine("     BarberUP.Correos escuchar --local|--servidor");
+                Console.WriteLine("     BarberUP.Correos recordatorios --local|--servidor");
                 return 2;
             }
             if (args[1] == "--local") Environment.SetEnvironmentVariable("BARBERUP_DB_CONNECTION", ConexionLocal);
             else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BARBERUP_DB_CONNECTION")))
                 throw new ConfigurationErrorsException("Falta la conexión del servidor.");
-            var procesador = new ProcesadorCorreos(ConfiguracionCorreo.Cargar());
+            var configuracion = ConfiguracionCorreo.Cargar();
+            bool recordatorios = args[0] == "recordatorios";
+            Func<int> procesar = recordatorios
+                ? () => new ProcesadorRecordatorios(configuracion).Procesar()
+                : () => new ProcesadorCorreos(configuracion).Procesar();
             bool salir = false;
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; salir = true; };
             Console.WriteLine(args[1] == "--local" ? "Procesador de correos: base LOCAL." : "Procesador de correos: conexión del servidor.");
             do
             {
-                Console.WriteLine("Correos aceptados por SMTP: " + procesador.Procesar());
-                if (args[0] != "escuchar") break;
+                Console.WriteLine((recordatorios ? "Recordatorios aceptados por SMTP: " : "Correos aceptados por SMTP: ") + procesar());
+                if (args[0] == "procesar") break;
                 for (int i = 0; i < 30 && !salir; i++) Thread.Sleep(1000);
             } while (!salir);
             return 0;
