@@ -55,11 +55,36 @@ La cola permite recuperar una interrupción de hasta una hora desde la fecha de
 envío prevista; después descarta el aviso. No se generaron ni enviaron recordatorios
 para los datos reales durante las pruebas automáticas.
 
-Esta función está implementada localmente y aún no se publicó. En producción,
-`recordatorios --servidor` exige una conexión explícita y un proceso programado
-permanente; la consola de esta computadora sirve para desarrollo.
+Las colas y los procesadores ya están incluidos en la publicación web del hosting.
+El recorrido actual utiliza QStash y un handler firmado, en modo `verificar`;
+la conexión periódica ya se comprobó. Durante el recorrido posterior se completó
+SMTP, se pasó a `procesar` y se verificó una entrega de recuperación desde el
+hosting al Gmail de la operadora, en INBOX, el 27/12/2026 a las 19:58:29 de
+Argentina. La entrega de un recordatorio real a las 24 horas de su turno se
+verifica por separado. Ver `Herramientas/Programador/README.md`.
+Como alternativa para otros servidores, `recordatorios --servidor` exige una
+conexión explícita y un proceso permanente. La consola local sirve para desarrollo.
 
 ## Variables del servidor
+
+Para la primera configuracion de `BARBERUP_RESET_KEY` del hosting, compilar
+`Correos.csproj` en Release y abrir `PrepararClaveHosting.cmd`. Genera 32 bytes
+aleatorios con la funcion de la aplicacion, codifica en Base64 y copia el valor
+sin imprimirlo ni guardarlo en un archivo. Excluye el contenido del historial y
+de Cloud Clipboard mediante las marcas de Windows. Pegar directamente en el
+campo Valor del pool; no enviar capturas con ese campo visible.
+
+Esta operacion no lee ni cambia la clave local, no consulta SQL, no autentica
+SMTP y no configura el hosting. Cada ejecucion genera una clave nueva: usarla
+para preparar el primer valor y conservar luego la configuracion del pool. No
+volver a generar y reemplazar una clave ya en uso como parte de una prueba normal.
+Web y procesador HTTP comparten la misma variable del pool.
+
+`BarberUP.Correos comprobar-clave-hosting` verifica el formato y las marcas de
+privacidad del objeto preparado, sin leer ni modificar el portapapeles real.
+La compilacion Release y esa comprobacion terminaron correctamente durante la
+preparacion del hosting. El generador real queda para el paso guiado de pegado;
+la comprobacion no genera ni guarda la clave que usara el servidor.
 
 | Nombre | Uso |
 | --- | --- |
@@ -84,10 +109,11 @@ conexión a `BarberiaDB` local y no usan la conexión del hosting.
 
 `procesar --servidor` y `escuchar --servidor` exigen una conexión explícita de
 proceso. No usar estos modos hasta preparar la migración y el entorno de producción.
-El alojamiento debe ejecutar o programar ese proceso con las mismas variables.
-Una consola de la computadora personal sirve para desarrollo; producción necesita
-un procesador permanente en un servidor. No se creó un endpoint web de envío.
-Ver `BaseDeDatos/PLAN_Correos.md` para la limitación de tareas del hosting actual.
+Esos modos de consola requieren que el servidor mantenga el proceso con las
+mismas variables. En el hosting actual, el handler firmado de QStash reutiliza
+los procesadores y el entorno del pool sin una consola permanente. Ese handler
+no acepta destinatarios ni un envío arbitrario desde el navegador. Comenzar en
+modo de verificación y comprobar SMTP antes de permitir el procesamiento real.
 
 La aceptación SMTP no confirma lectura ni llegada a la bandeja principal.
 Los fallos transitorios se reintentan; un fallo ambiguo después de la aceptación

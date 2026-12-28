@@ -4,6 +4,7 @@
   <ItemGroup>
     <Reference Include="System" /><Reference Include="System.Core" /><Reference Include="System.Data" /><Reference Include="System.Drawing" /><Reference Include="System.Net.Http" /><Reference Include="System.Web.Extensions" />
     <Compile Include="Program.cs" />
+    <Compile Include="ConfiguracionLocales.cs" />
     <ProjectReference Include="..\..\Web\Web.csproj"><Name>Web</Name></ProjectReference>
     <ProjectReference Include="..\..\Datos\Datos.csproj"><Name>Datos</Name></ProjectReference>
     <ProjectReference Include="..\..\Dominio\Dominio.csproj"><Name>Dominio</Name></ProjectReference>

@@ -32,7 +32,10 @@
                                 CausesValidation="false" CssClass="cuenta-pestana" OnClick="btnCambiarVista_Click" />
                         </div>
                     </div>
-                    <p class="cuenta-aviso">Para reprogramar o cancelar un turno, comunicate con Recepción: <strong>11 5555-0100</strong>.</p>
+                    <p class="cuenta-aviso">Para reprogramar o cancelar un turno, comunicate con <%= NombreBarberia %>.
+                        <% if (!string.IsNullOrEmpty(BarberiaActual.Telefono)) { %><a href="<%= "tel:+" + Server.HtmlEncode(BarberiaActual.Telefono) %>">+<%= Server.HtmlEncode(BarberiaActual.Telefono) %></a><% } %>
+                        <% if (!string.IsNullOrEmpty(BarberiaActual.WhatsApp)) { %><a href="<%= "https://wa.me/" + Server.HtmlEncode(BarberiaActual.WhatsApp) %>" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a><% } %>
+                    </p>
 
                     <asp:Panel ID="pnlProximos" runat="server">
                         <div class="cuenta-turnos">

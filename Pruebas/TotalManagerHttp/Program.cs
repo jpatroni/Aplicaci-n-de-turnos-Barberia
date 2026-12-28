@@ -18,7 +18,7 @@ using Datos;
 using Dominio;
 using Aplicación_de_turnos_Barberia.Seguridad;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly string marca = Guid.NewGuid().ToString("N").Substring(0, 12);
     private static readonly string nombreDb = "BarberUP_TM_Test_" + marca;
@@ -54,6 +54,7 @@ internal static class Program
             IniciarServidor();
             ProbarHttp().GetAwaiter().GetResult();
             ProbarTransaccionYPermisos();
+            ProbarConfiguracionLocales().GetAwaiter().GetResult();
             ProbarRevocacion().GetAwaiter().GetResult();
             completo = true;
             Console.WriteLine("Comprobaciones=" + pruebas.Count);
@@ -93,7 +94,7 @@ internal static class Program
                 }
             }
             string informe = new JavaScriptSerializer().Serialize(new { Resultado = completo ? "Correcto" : "Fallido", Comprobaciones = pruebas, BaseTemporalEliminada = eliminada, ServidorTemporalDetenido = true, ArchivosTemporalesEliminados = archivos.Count });
-            File.WriteAllText(Path.Combine(repositorio, "Pruebas", "TotalManagerHttp", "resultado-2026-12-15.json"), informe, Encoding.UTF8);
+            File.WriteAllText(Path.Combine(repositorio, "Pruebas", "TotalManagerHttp", "resultado-configuracion-locales.json"), informe, Encoding.UTF8);
             Console.WriteLine("Entorno temporal eliminado=" + eliminada);
         }
     }
@@ -123,7 +124,7 @@ internal static class Program
             conexion.Open();
             string esquema = File.ReadAllText(Path.Combine(repositorio, "Pruebas", "RegistroHttp", "Esquema.sql")).Replace("BarberUP_HTTP_Test_", "BarberUP_TM_Test_");
             using (var comando = new SqlCommand(esquema, conexion)) { comando.Parameters.AddWithValue("@Marca", marca); comando.ExecuteNonQuery(); }
-            foreach (string archivo in new[] { "07_Local_TurnosPorBarberia.sql", "08_Local_CuentasYClientesPorBarberia.sql", "09_Local_EnlacesDeRegistro.sql" })
+            foreach (string archivo in new[] { "07_Local_TurnosPorBarberia.sql", "08_Local_CuentasYClientesPorBarberia.sql", "09_Local_EnlacesDeRegistro.sql", "14_Local_ConfiguracionBarberias.sql", "14_Local_ConfiguracionBarberias.sql" })
                 Ejecutar(conexion, File.ReadAllText(Path.Combine(repositorio, "BaseDeDatos", archivo)).Replace("N'BarberiaDB'", "N'" + nombreDb + "'"));
         }
     }

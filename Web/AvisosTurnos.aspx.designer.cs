@@ -6,6 +6,7 @@
         protected global::System.Web.UI.WebControls.HiddenField hfTokenAvisos;
         protected global::System.Web.UI.WebControls.Label lblMensajeAvisos;
         protected global::System.Web.UI.WebControls.Label lblEstadoAvisos;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPaisWhatsApp;
         protected global::System.Web.UI.WebControls.TextBox txtWhatsApp;
         protected global::System.Web.UI.WebControls.CheckBox chkPermitirWhatsApp;
         protected global::System.Web.UI.WebControls.Button btnGuardarAvisos;

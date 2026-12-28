@@ -53,17 +53,30 @@ namespace Aplicación_de_turnos_Barberia
         {
             try
             {
+                var limite = ControlIngresoDatos.Reservar(txtEmail.Text, Request.UserHostAddress);
+                if (!limite.Permitido)
+                {
+                    Response.StatusCode = 429;
+                    Response.TrySkipIisCustomErrors = true;
+                    Response.Headers["Retry-After"] = limite.EsperaSegundos.ToString(CultureInfo.InvariantCulture);
+                    lblErrorIngreso.Text = "Se alcanzó el límite de intentos. Esperá unos minutos y volvé a intentar.";
+                    return;
+                }
                 Autenticar();
             }
             catch (SqlException ex)
             {
                 Trace.Warn("Ingreso", "Falló la consulta de la cuenta.", ex);
+                Response.StatusCode = 503;
+                Response.TrySkipIisCustomErrors = true;
                 lblErrorIngreso.Text = "No pudimos verificar la cuenta. Intentá nuevamente.";
             }
             catch (ConfigurationErrorsException ex)
             {
                 Trace.Warn("Ingreso", "Falta configurar BarberiaDB.", ex);
-                lblErrorIngreso.Text = "No se pudo conectar con la base. Revisá la configuración BarberiaDB.";
+                Response.StatusCode = 503;
+                Response.TrySkipIisCustomErrors = true;
+                lblErrorIngreso.Text = "No pudimos verificar la cuenta. Intentá nuevamente más tarde.";
             }
         }
 

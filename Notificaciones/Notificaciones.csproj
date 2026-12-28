@@ -5,6 +5,8 @@
     <Reference Include="System.Net.Http" />
     <PackageReference Include="MailKit" Version="5.1.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <ProjectReference Include="..\Datos\Datos.csproj" />
     <ProjectReference Include="..\Dominio\Dominio.csproj" />
   </ItemGroup>

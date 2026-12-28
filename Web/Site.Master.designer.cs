@@ -13,6 +13,8 @@ namespace Aplicación_de_turnos_Barberia
 
     public partial class Site
     {
+        protected global::System.Web.UI.WebControls.PlaceHolder metadatosInstalacionApp;
+
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl menuMiCuenta;
 
         /// <summary>

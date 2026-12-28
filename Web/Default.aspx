@@ -5,8 +5,8 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
     <div class="container inicio-pagina">
         <header class="inicio-bienvenida">
-            <div><h1><%: Saludo %></h1><p><strong><%= NombreBarberia %></strong> · Elegí tu próximo turno.</p></div>
-            <span class="inicio-horario"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg> Martes a sábado · 9 a 21 h</span>
+            <div><h1><%= NombreBarberia %></h1><p><%: Saludo %> Elegí tu próximo turno.</p></div>
+            <span class="inicio-horario"><svg class="icono" aria-hidden="true"><use href="#icon-reloj" /></svg> <%= Server.HtmlEncode(BarberiaActual.Horario.Descripcion) %></span>
         </header>
         <asp:Label ID="lblAvisoInicio" runat="server" CssClass="inicio-aviso" role="status" />
 
@@ -72,6 +72,8 @@
                 </asp:Panel>
             </aside>
 
-        <section class="inicio-ayuda"><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg><div><h2>¿Necesitás cambiar tu turno?</h2><p>Recepción te ayuda con las cancelaciones y reprogramaciones.</p></div><span>11 5555-0100</span></section>
+        <% if (!string.IsNullOrEmpty(BarberiaActual.Telefono) || !string.IsNullOrEmpty(BarberiaActual.WhatsApp)) { %>
+        <section class="inicio-ayuda"><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg><div><h2>¿Necesitás cambiar tu turno?</h2><p>Contactate con <%= NombreBarberia %> para cancelaciones y reprogramaciones.</p></div><% if (!string.IsNullOrEmpty(BarberiaActual.Telefono)) { %><a href="<%= "tel:+" + Server.HtmlEncode(BarberiaActual.Telefono) %>">+<%= Server.HtmlEncode(BarberiaActual.Telefono) %></a><% } else { %><a href="<%= "https://wa.me/" + Server.HtmlEncode(BarberiaActual.WhatsApp) %>" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a><% } %></section>
+        <% } %>
     </div>
 </asp:Content>

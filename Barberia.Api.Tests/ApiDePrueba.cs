@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
+using BarberUP.Seguridad;
 
 namespace Barberia.Api.Tests;
 
@@ -51,6 +52,9 @@ public class ApiDePrueba : WebApplicationFactory<Program>
             servicios.AddSingleton<IVerificadorContrasenas, VerificadorDePrueba>();
             servicios.AddSingleton<AlmacenCatalogoDePrueba>();
             servicios.AddScoped<ICatalogoServicios, CatalogoDePrueba>();
+            // Los demás escenarios prueban autorización con cuentas ficticias, sin SQL.
+            servicios.RemoveAll<IControlIntentosIngreso>();
+            servicios.AddSingleton<IControlIntentosIngreso>(new ControlIngresoSinSql());
         });
     }
 
@@ -61,5 +65,10 @@ public class ApiDePrueba : WebApplicationFactory<Program>
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
+    }
+
+    private sealed class ControlIngresoSinSql : IControlIntentosIngreso
+    {
+        public ResultadoControlIngreso Reservar(string email, string origen) => new(true, 0);
     }
 }

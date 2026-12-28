@@ -1,4 +1,4 @@
--- Solo para una base nueva de pruebas. @Marca es un parametro del ejecutor.
+﻿-- Solo para una base nueva de pruebas. @Marca es un parametro del ejecutor.
 -- No crea cuentas: las altas se realizan mediante el formulario HTTP real.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -14,6 +14,21 @@ CREATE TABLE dbo.Barberias (
     Activo BIT NOT NULL DEFAULT(1),
     Slug NVARCHAR(80) NULL
 );
+CREATE TABLE dbo.ConfiguracionBarberias(
+        BarberiaId INT NOT NULL PRIMARY KEY REFERENCES dbo.Barberias(Id),
+        Telefono VARCHAR(15) NOT NULL DEFAULT(''),
+        WhatsApp VARCHAR(15) NOT NULL DEFAULT(''),
+        Instagram NVARCHAR(30) NOT NULL DEFAULT(N''),
+        Dias INT NOT NULL DEFAULT(124),
+        AperturaMinutos INT NOT NULL DEFAULT(540),
+        CierreMinutos INT NOT NULL DEFAULT(1260),
+        ActualizadaUtc DATETIME2 NOT NULL DEFAULT(SYSUTCDATETIME()),
+        CONSTRAINT CK_ConfigLocal_Telefono CHECK(Telefono='' OR (LEN(Telefono) BETWEEN 7 AND 15 AND Telefono NOT LIKE '%[^0-9]%' COLLATE Latin1_General_100_BIN2 AND LEFT(Telefono,1)<>'0')),
+        CONSTRAINT CK_ConfigLocal_WhatsApp CHECK(WhatsApp='' OR (LEN(WhatsApp) BETWEEN 7 AND 15 AND WhatsApp NOT LIKE '%[^0-9]%' COLLATE Latin1_General_100_BIN2 AND LEFT(WhatsApp,1)<>'0')),
+        CONSTRAINT CK_ConfigLocal_Instagram CHECK(Instagram NOT LIKE N'%[^a-zA-Z0-9_.]%' COLLATE Latin1_General_100_BIN2),
+        CONSTRAINT CK_ConfigLocal_Horario CHECK(Dias BETWEEN 1 AND 127 AND AperturaMinutos>=0 AND CierreMinutos<=1410 AND AperturaMinutos<CierreMinutos AND AperturaMinutos%30=0 AND CierreMinutos%30=0)
+    );
+
 CREATE TABLE dbo.Clientes (
     Id INT IDENTITY PRIMARY KEY,
     BarberiaId INT NULL,
@@ -32,6 +47,14 @@ CREATE TABLE dbo.Usuarios (
     ClienteId INT NULL REFERENCES dbo.Clientes(Id),
     PasswordHash NVARCHAR(255) NOT NULL
 );
+CREATE TABLE dbo.ControlIntentosIngreso(
+    Tipo TINYINT NOT NULL, Huella BINARY(32) NOT NULL,
+    Intentos INT NOT NULL, VenceUtc DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_ControlIntentosIngreso PRIMARY KEY(Tipo,Huella),
+    CONSTRAINT CK_ControlIntentosIngreso_Tipo CHECK(Tipo IN (1,2)),
+    CONSTRAINT CK_ControlIntentosIngreso_Intentos CHECK(Intentos BETWEEN 1 AND 100)
+);
+CREATE INDEX IX_ControlIntentosIngreso_Vence ON dbo.ControlIntentosIngreso(VenceUtc);
 CREATE TABLE dbo.Barberos (
     Id INT IDENTITY PRIMARY KEY,
     BarberiaId INT NULL REFERENCES dbo.Barberias(Id),

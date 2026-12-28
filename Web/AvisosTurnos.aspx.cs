@@ -2,6 +2,7 @@
 using System.Configuration;
 using System.Data.SqlClient;
 using System.Web;
+using System.Web.UI.WebControls;
 using Aplicación_de_turnos_Barberia.Seguridad;
 using Datos;
 using Dominio;
@@ -14,6 +15,17 @@ namespace Aplicación_de_turnos_Barberia
         private int VersionCredenciales { get { return (int)Session["VersionCredenciales"]; } }
         private string TokenEsperado { get { return Session["TokenFormularioBarberia"] + ":avisos:" + BarberiaId + ":" + UsuarioId; } }
         protected string UrlMiCuenta { get { return NavegacionBarberia.Url(this, "Cuenta"); } }
+
+        protected override void OnInit(EventArgs e)
+        {
+            base.OnInit(e);
+            ddlPaisWhatsApp.DataSource = CodigosTelefonicosPais.Todos;
+            ddlPaisWhatsApp.DataTextField = "Etiqueta";
+            ddlPaisWhatsApp.DataValueField = "Prefijo";
+            ddlPaisWhatsApp.DataBind();
+            ddlPaisWhatsApp.Items.Insert(0, new ListItem("Seleccioná un país", ""));
+            ddlPaisWhatsApp.SelectedValue = "54";
+        }
 
         protected override void OnPreInit(EventArgs e)
         {
@@ -40,7 +52,9 @@ namespace Aplicación_de_turnos_Barberia
             {
                 var preferencia = new PreferenciaWhatsAppDatos().LeerPropia(UsuarioId, VersionCredenciales, BarberiaId);
                 if (preferencia == null) throw new HttpException(403, "La cuenta no puede consultar estas preferencias.");
-                txtWhatsApp.Text = preferencia.Telefono;
+                CodigosTelefonicosPais.Separar(preferencia.Telefono, out string prefijo, out string nacional);
+                ddlPaisWhatsApp.SelectedValue = prefijo;
+                txtWhatsApp.Text = nacional;
                 chkPermitirWhatsApp.Checked = preferencia.PermiteRecordatorios;
                 lblEstadoAvisos.Text = preferencia.PermiteRecordatorios
                     ? "Autorización de WhatsApp registrada." : "No autorizaste recordatorios por WhatsApp.";
@@ -55,8 +69,11 @@ namespace Aplicación_de_turnos_Barberia
                 throw new HttpException(400, "El formulario ya no es válido. Actualizá la página.");
             try
             {
+                string telefono = chkPermitirWhatsApp.Checked
+                    ? ReglasPreferenciaWhatsApp.UnirTelefono(ddlPaisWhatsApp.SelectedValue, txtWhatsApp.Text)
+                    : string.Empty;
                 new PreferenciaWhatsAppDatos().GuardarPropia(UsuarioId, VersionCredenciales, BarberiaId,
-                    txtWhatsApp.Text, chkPermitirWhatsApp.Checked);
+                    telefono, chkPermitirWhatsApp.Checked);
                 CargarPreferencias();
                 if (btnGuardarAvisos.Enabled)
                     lblMensajeAvisos.Text = "Tus preferencias quedaron guardadas.";

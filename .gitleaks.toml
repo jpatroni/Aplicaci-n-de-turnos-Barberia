@@ -1,0 +1,10 @@
+title = "BarberUP: detección de secretos"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "barberup-meta-access-token"
+description = "Token de acceso de Meta"
+regex = '''\bEAA[A-Za-z0-9]{60,}\b'''
+keywords = ["EAA"]

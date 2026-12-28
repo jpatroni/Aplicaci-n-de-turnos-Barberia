@@ -25,7 +25,7 @@
                         <ItemTemplate><article class="tm-local"><div class="tm-local-cabecera"><div class="tm-local-datos"><span class='<%# (bool)Eval("Activo") ? "tm-estado tm-activo" : "tm-estado" %>'><%# (bool)Eval("Activo") ? "Activo" : "Pausado" %></span>
                             <h3><%#: Eval("Nombre") %></h3><span class="tm-ruta"><%#: "/b/" + Eval("Slug") %></span><button class="tm-copiar" type="button" data-enlace='<%# Server.HtmlEncode(UrlLocal(Eval("Slug"))) %>'>Copiar enlace</button></div>
                             <asp:Button runat="server" ID="btnEstado" CssClass="tm-boton tm-secundario" Text='<%# (bool)Eval("Activo") ? "Pausar local" : "Reactivar local" %>' CommandName='<%# (bool)Eval("Activo") ? "Pausar" : "Reactivar" %>' CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
-                        </div><details class="tm-detalle"><summary>Ver datos y cuentas del local</summary>
+                        </div><a class="tm-boton tm-secundario" href='<%# ResolveUrl("~/ConfigurarLocal.aspx?local=") + Eval("Id") %>'>Configurar barbería</a><details class="tm-detalle"><summary>Ver datos y cuentas del local</summary>
                             <dl class="tm-cantidades"><div><dt>Clientes</dt><dd><%#: Eval("Clientes") %></dd></div><div><dt>Barberos</dt><dd><%#: Eval("Barberos") %></dd></div><div><dt>Servicios</dt><dd><%#: Eval("Servicios") %></dd></div><div><dt>Turnos</dt><dd><%#: Eval("Turnos") %></dd></div></dl>
                             <h4>Cuentas del equipo</h4>
                             <asp:Repeater ID="rptCuentasEquipo" runat="server" DataSource='<%# Eval("Cuentas") %>' OnItemCommand="rptCuentasEquipo_ItemCommand">

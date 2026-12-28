@@ -6,6 +6,7 @@ namespace Barberia.Api.Dtos
     {
         [Required(ErrorMessage = "El correo es obligatorio.")]
         [EmailAddress(ErrorMessage = "El correo no es válido.")]
+        [StringLength(254)]
 
         public string Email { get; set; } = string.Empty;
 

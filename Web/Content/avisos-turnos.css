@@ -6,9 +6,13 @@
 .avisos-permiso label { cursor: pointer; }
 .avisos-volver { color: var(--dorado-claro); align-self: center; padding: 10px; }
 .avisos-formulario .form-control { box-sizing: border-box; }
-.avisos-formulario input:focus-visible, .avisos-volver:focus-visible { outline: 3px solid var(--dorado-claro); outline-offset: 3px; }
+.avisos-telefono { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.avisos-telefono .reservar-campo { min-width: 0; margin-bottom: 0; }
+.avisos-ayuda { margin-top: 10px; }
+.avisos-formulario input:focus-visible, .avisos-formulario select:focus-visible, .avisos-volver:focus-visible { outline: 3px solid var(--dorado-claro); outline-offset: 3px; }
 @media (max-width: 600px) {
     .avisos-pagina { padding: 28px 16px; }
     .avisos-formulario { padding: 28px 20px; }
     .avisos-formulario h1 { font-size: 30px; }
+    .avisos-telefono { grid-template-columns: minmax(0, 1fr); }
 }

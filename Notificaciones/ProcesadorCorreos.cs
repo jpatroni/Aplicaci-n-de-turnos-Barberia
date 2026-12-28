@@ -17,12 +17,16 @@ namespace Notificaciones
             RecuperacionContrasenaDatos? datos=null,Func<DateTime>? reloj=null)
         { this.configuracion=configuracion;this.enviador=enviador??new EnviadorSmtp(configuracion);this.datos=datos??new RecuperacionContrasenaDatos();this.reloj=reloj??(()=>DateTime.UtcNow); }
 
-        public int Procesar(int maximo=5)
+        public int Procesar(int maximo=5) => Procesar(maximo, null);
+
+        public int Procesar(int maximo, Func<bool>? continuar)
         {
             if(maximo<1 || maximo>20) throw new ArgumentOutOfRangeException(nameof(maximo));
+            if(continuar!=null && !continuar()) return 0;
             datos.LimpiarIntentos(reloj()); int enviados=0;
             for(int i=0;i<maximo;i++)
             {
+                if(continuar!=null && !continuar()) break;
                 var tomado=datos.TomarCorreo(reloj()); if(tomado==null) break;
                 var vigente=datos.LeerCorreoVigente(tomado,reloj());
                 if(vigente==null) { datos.CompletarCorreo(tomado,2,reloj());continue; }

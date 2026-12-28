@@ -8,10 +8,13 @@ using Notificaciones;
 internal static class Program
 {
     private const string ConexionLocal = "Server=.\\SQLEXPRESS;Database=BarberiaDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5;";
+    [STAThread]
     private static int Main(string[] args)
     {
         try
         {
+            if (args.Length == 1 && args[0] == "preparar-clave-hosting") { ClaveCorreoHosting.CopiarNueva(); return 0; }
+            if (args.Length == 1 && args[0] == "comprobar-clave-hosting") { ClaveCorreoHosting.Comprobar(); return 0; }
             if (args.Length == 1 && args[0] == "configurar") { Configurar(); return 0; }
             if (args.Length != 2 || (args[0] != "procesar" && args[0] != "escuchar" && args[0] != "recordatorios")
                 || (args[1] != "--local" && args[1] != "--servidor"))

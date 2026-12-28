@@ -8,12 +8,14 @@ namespace Datos
 {
     public class BarberiaDatos
     {
+        internal const string ConsultaPublica = @"SELECT b.Id,b.Nombre,b.Slug,b.Activo,
+            COALESCE(c.Telefono,'') Telefono,COALESCE(c.WhatsApp,'') WhatsApp,COALESCE(c.Instagram,N'') Instagram,
+            COALESCE(c.Dias,124) Dias,COALESCE(c.AperturaMinutos,540) AperturaMinutos,COALESCE(c.CierreMinutos,1260) CierreMinutos
+            FROM dbo.Barberias b LEFT JOIN dbo.ConfiguracionBarberias c ON c.BarberiaId=b.Id ";
         public Barberia BuscarActivaPorId(int id)
         {
             if (id <= 0) return null;
-            const string sql = @"
-                SELECT Id, Nombre, Slug, Activo FROM dbo.Barberias
-                WHERE Id = @Id AND Activo = 1 AND Slug IS NOT NULL;";
+            const string sql = ConsultaPublica + " WHERE b.Id=@Id AND b.Activo=1 AND b.Slug IS NOT NULL;";
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
             {
@@ -31,10 +33,7 @@ namespace Datos
                 || !Regex.IsMatch(slug, @"\A[a-z0-9]+(?:-[a-z0-9]+)*\z"))
                 return null;
 
-            const string sql = @"
-                SELECT Id, Nombre, Slug, Activo
-                FROM dbo.Barberias
-                WHERE Slug = @Slug AND Activo = 1;";
+            const string sql = ConsultaPublica + " WHERE b.Slug=@Slug AND b.Activo=1;";
 
             using (var conexion = ConexionDatos.CrearConexion())
             using (var comando = new SqlCommand(sql, conexion))
@@ -51,12 +50,14 @@ namespace Datos
             }
         }
 
-        private static Barberia LeerBarberia(SqlDataReader lector)
+        internal static Barberia LeerBarberia(SqlDataReader lector)
         {
             return new Barberia
             {
                 Id = (int)lector["Id"], Nombre = (string)lector["Nombre"],
-                Slug = (string)lector["Slug"], Activo = (bool)lector["Activo"]
+                Slug = lector["Slug"] as string ?? "", Activo = (bool)lector["Activo"],
+                Telefono=(string)lector["Telefono"],WhatsApp=(string)lector["WhatsApp"],Instagram=(string)lector["Instagram"],
+                Horario=new HorarioAtencionBarberia((int)lector["Dias"],(int)lector["AperturaMinutos"],(int)lector["CierreMinutos"])
             };
         }
     }

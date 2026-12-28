@@ -1,0 +1,27 @@
+.instalar-aviso { position: relative; display: flex; align-items: center; gap: 16px; margin-top: 20px; padding: 18px 48px 18px 18px; background: #211f19; border: 1px solid #5d4e2a; border-radius: 14px; }
+.instalar-aviso > img { flex-shrink: 0; border-radius: 12px; }
+.instalar-aviso-texto { flex: 1; min-width: 0; }
+.instalar-aviso strong { display: block; color: var(--dorado-claro); font-size: 14px; }
+.instalar-aviso p { margin: 4px 0 0; color: #c2bfb5; font-size: 12px; }
+.instalar-aviso .btn { flex-shrink: 0; }
+.instalar-cerrar { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #d3cfc3; font-size: 27px; line-height: 1; }
+.instalar-cerrar:hover { background: #ffffff12; color: white; }
+.instalar-cerrar:focus-visible, .instalar-enlace:focus-visible { outline: 2px solid var(--dorado); outline-offset: 3px; }
+.instalar-enlace { width: 100%; padding: 0; border: 0; background: none; color: var(--dorado-claro); font: inherit; font-size: 12px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.instalar-dialogo { position: fixed; inset: 0; width: min(460px, calc(100% - 36px)); max-height: calc(100svh - 36px); margin: auto; padding: 30px; overflow-y: auto; color: var(--texto); background: #202020; border: 1px solid #6e5c31; border-radius: 18px; box-shadow: 0 24px 90px #0008; }
+.instalar-dialogo::backdrop { background: #000b; }
+.instalar-dialogo:not([open]) { display: none; }
+.instalar-dialogo > img { display: block; margin-bottom: 20px; border-radius: 14px; }
+.instalar-dialogo h2 { margin: 0 24px 12px 0; font-size: 25px; letter-spacing: -.04em; }
+.instalar-dialogo p { color: #c1c1c1; font-size: 14px; line-height: 1.7; }
+.instalar-dialogo ol { margin: 24px 0; padding-left: 24px; }
+.instalar-dialogo li { padding-left: 6px; margin-bottom: 12px; font-size: 14px; line-height: 1.65; }
+.instalar-dialogo li::marker { color: var(--dorado-claro); font-weight: 800; }
+.instalar-dialogo .instalar-nota { font-size: 12px; color: #aaa; }
+.instalar-dialogo > .btn { width: 100%; margin-top: 10px; }
+@media (max-width: 575px) {
+    .instalar-aviso { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 16px 40px 16px 16px; }
+    .instalar-aviso > img { width: 42px; height: 42px; }
+    .instalar-aviso .btn { grid-column: 1 / -1; width: 100%; }
+    .instalar-dialogo { padding: 26px; }
+}

@@ -287,7 +287,7 @@ namespace Aplicación_de_turnos_Barberia
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
                 return "Ingresá una fecha válida.";
 
-            return ReglasTurno.ValidarFecha(fecha);
+            return ReglasTurno.ValidarFecha(fecha, BarberiaActual.Horario);
         }
 
         // Comprueba que las opciones sigan activas y pertenezcan a la barbería.

@@ -2,6 +2,7 @@ using Barberia.Api.Servicios;
 using Barberia.Api.Infraestructura;
 using Barberia.Api.Seguridad;
 using Barberia.Api.Documentacion;
+using BarberUP.Seguridad;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +33,8 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<ICatalogoServicios, CatalogoServicios>();
 builder.Services.AddScoped<ConexionSql>();
+builder.Services.AddScoped<IControlIntentosIngreso>(servicios =>
+    new ControlIntentosIngresoSql(servicios.GetRequiredService<ConexionSql>().CrearConexion));
 builder.Services.AddScoped<ConsultaServiciosSql>();
 builder.Services.AgregarDocumentacionApi();
 

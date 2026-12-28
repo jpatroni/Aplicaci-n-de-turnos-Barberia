@@ -25,13 +25,17 @@ namespace Notificaciones
             this.reloj = reloj ?? (() => DateTime.UtcNow);
         }
 
-        public async Task<int> ProcesarAsync(int maximo = 5)
+        public Task<int> ProcesarAsync(int maximo = 5) => ProcesarAsync(maximo, null);
+
+        public async Task<int> ProcesarAsync(int maximo, Func<bool>? continuar)
         {
             if (maximo < 1 || maximo > 20) throw new ArgumentOutOfRangeException(nameof(maximo));
+            if (continuar != null && !continuar()) return 0;
             datos.Preparar(barberiaId, reloj());
             int aceptados = 0;
             for (int i = 0; i < maximo; i++)
             {
+                if (continuar != null && !continuar()) break;
                 if (enviador.BarberiaId != barberiaId) throw new InvalidOperationException("Cambió la barbería del emisor.");
                 var tomado = datos.Tomar(barberiaId, reloj());
                 if (tomado == null) break;

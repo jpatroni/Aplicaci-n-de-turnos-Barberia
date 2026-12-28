@@ -183,7 +183,7 @@ namespace Aplicación_de_turnos_Barberia
             }
             if(!EsDiaDeAtencion(fecha))
             {
-                return "La barbería atiende de martes a sábado.";
+                return "Días y horarios de atención: " + BarberiaActual.Horario.Descripcion + ".";
             }
             nuevaFechaHora = ObtenerNuevaFechaHora(fecha);
             if(!EsFechaHoraFutura(nuevaFechaHora))
@@ -272,8 +272,8 @@ namespace Aplicación_de_turnos_Barberia
             ddlNuevoHorario.Items.Add(
                 new ListItem("Seleccioná un horario", ""));
 
-            DateTime hora = HorarioTurnos.Ahora.Date.AddHours(9);
-            DateTime cierre = HorarioTurnos.Ahora.Date.AddHours(21);
+            DateTime hora = HorarioTurnos.Ahora.Date.Add(BarberiaActual.Horario.Apertura);
+            DateTime cierre = HorarioTurnos.Ahora.Date.Add(BarberiaActual.Horario.Cierre);
 
             while (hora < cierre)
             {
@@ -407,8 +407,7 @@ namespace Aplicación_de_turnos_Barberia
         private bool EsDiaDeAtencion(DateTime fecha)
 
         {
-            return fecha.DayOfWeek != DayOfWeek.Sunday
-            && fecha.DayOfWeek != DayOfWeek.Monday;
+            return BarberiaActual.Horario.Atiende(fecha);
         }
 
 

@@ -20,14 +20,16 @@ namespace Datos
             if (duracionMinutos <= 0)
                 throw new ArgumentException("La duración debe ser mayor a cero.");
 
-            DateTime apertura = fecha.Date.AddHours(9);
-            DateTime cierre = fecha.Date.AddHours(21);
+            var horario = new BarberiaDatos().BuscarActivaPorId(barberiaId)?.Horario;
+            if (horario == null) return disponibles;
+            DateTime apertura = fecha.Date.Add(horario.Apertura);
+            DateTime cierre = fecha.Date.Add(horario.Cierre);
 
 
             // Comprueba si el servicio puede entrar en la jornada de ese día.
             DateTime primerFin = apertura.AddMinutes(duracionMinutos);
 
-            if (!EsHorarioValido(apertura, primerFin, duracionMinutos))
+            if (!EsHorarioValido(apertura, primerFin, duracionMinutos, horario))
             {
                 return disponibles;
             }
@@ -137,7 +139,7 @@ namespace Datos
                             conexion, transaccion, servicioId, barberiaId);
                         DateTime fin = fechaHora.AddMinutes(duracion);
 
-                        if (!EsHorarioValido(fechaHora, fin, duracion)
+                        if (!EsHorarioValido(fechaHora, fin, duracion, LeerHorario(conexion, transaccion, barberiaId))
                             || ExisteSuperposicion(conexion, transaccion,
                                 0, barberoId, fechaHora, fin, barberiaId))
                         {
@@ -464,9 +466,18 @@ namespace Datos
 
         // duraciones y eso
         private bool EsHorarioValido(
-            DateTime inicio, DateTime fin, int duracion)
+            DateTime inicio, DateTime fin, int duracion, HorarioAtencionBarberia horario)
         {
-            return ReglasTurno.EsHorarioValido(inicio, fin, duracion);
+            return horario != null && ReglasTurno.EsHorarioValido(inicio, fin, duracion, horario);
+        }
+
+        private HorarioAtencionBarberia LeerHorario(SqlConnection conexion, SqlTransaction tx, int barberiaId)
+        {
+            using (var q = new SqlCommand(BarberiaDatos.ConsultaPublica + " WHERE b.Id=@Local AND b.Activo=1;", conexion, tx))
+            {
+                q.Parameters.Add("@Local", SqlDbType.Int).Value=barberiaId;
+                using (var lector=q.ExecuteReader()) return lector.Read() ? BarberiaDatos.LeerBarberia(lector).Horario : null;
+            }
         }
 
 
@@ -572,7 +583,7 @@ namespace Datos
 
 
                         DateTime fin = nuevaFechaHora.AddMinutes(duracion);
-                        if (!EsHorarioValido(nuevaFechaHora, fin, duracion))
+                        if (!EsHorarioValido(nuevaFechaHora, fin, duracion, LeerHorario(conexion, transaccion, barberiaId)))
                         {
                             transaccion.Rollback();
                             return false;
