@@ -1,0 +1,17 @@
+{
+  "FechaLocal": "2026-12-14",
+  "PruebasArchivosYSql": 43,
+  "Resultado": "Correcto",
+  "CarpetaTemporalEliminada": true,
+  "BaseTemporalEliminada": true,
+  "HttpLocal": {
+    "InicioDelLocal": 200,
+    "ImagenPublica": 200,
+    "WebConfig": 404,
+    "Dll": 404,
+    "CodigoDetras": 404,
+    "ArchivoDeProyecto": 404,
+    "ListadoDeCarpetaDeFotos": 403
+  },
+  "CargaMultipartConPersonalVerificada": false
+}

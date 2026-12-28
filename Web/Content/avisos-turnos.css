@@ -1,0 +1,14 @@
+﻿.avisos-formulario { box-sizing: border-box; max-width: 720px; }
+.avisos-local { color: var(--dorado-claro); font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.avisos-estado { color: var(--texto); margin: 24px 0; }
+.avisos-permiso { display: flex; margin: 24px 0 16px; line-height: 1.6; }
+.avisos-permiso input { accent-color: var(--dorado); width: 20px; height: 20px; margin-right: 10px; vertical-align: middle; }
+.avisos-permiso label { cursor: pointer; }
+.avisos-volver { color: var(--dorado-claro); align-self: center; padding: 10px; }
+.avisos-formulario .form-control { box-sizing: border-box; }
+.avisos-formulario input:focus-visible, .avisos-volver:focus-visible { outline: 3px solid var(--dorado-claro); outline-offset: 3px; }
+@media (max-width: 600px) {
+    .avisos-pagina { padding: 28px 16px; }
+    .avisos-formulario { padding: 28px 20px; }
+    .avisos-formulario h1 { font-size: 30px; }
+}

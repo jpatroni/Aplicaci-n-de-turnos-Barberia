@@ -6,3 +6,8 @@
 # Resultados de compilacion de .NET
 **/bin/
 **/obj/
+packages/
+
+# Fotos subidas en ejecucion: se respaldan con el contenido del hosting.
+Web/Imagenes/Barberos/[0-9]*/
+Pruebas/TotalManagerHttp/vista-panel.html

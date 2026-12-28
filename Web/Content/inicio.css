@@ -1,0 +1,112 @@
+.inicio-pagina { padding-top: 34px !important; display: grid; grid-template-columns: minmax(0, 1fr) 325px; column-gap: 22px; grid-template-areas: "bienvenida bienvenida" "aviso aviso" "reserva proxima" "servicios servicios" "equipo equipo" "ayuda ayuda"; }
+.inicio-bienvenida { grid-area: bienvenida; }
+.inicio-aviso { grid-area: aviso; }
+.inicio-aviso:empty { display: none; }
+.inicio-reserva { grid-area: reserva; }
+.inicio-proxima { grid-area: proxima; }
+.inicio-servicios-seccion { grid-area: servicios; }
+#equipo { grid-area: equipo; }
+.inicio-ayuda { grid-area: ayuda; }
+.inicio-bienvenida { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 30px; }
+.inicio-bienvenida h1 { margin: 0 0 10px; font-size: clamp(30px, 3.1vw, 40px); }
+.inicio-bienvenida p { color: #a7a7a7; margin: 0; font-size: 14px; }
+.inicio-horario { color: #bcb49d; white-space: nowrap; font-size: 11px; }
+.inicio-horario .icono { width: 16px; height: 16px; margin-right: 6px; }
+.inicio-aviso:not(:empty) { display: block; color: #f7d97b; border: 1px solid #69532b; padding: 14px 18px; border-radius: 10px; margin-bottom: 20px; }
+.inicio-reserva { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; overflow: hidden; min-height: 294px; padding: 34px; border: 1px solid #66512a; border-radius: 22px; background: #1b1b1b; }
+.inicio-reserva-texto { position: relative; z-index: 1; min-width: 0; }
+.inicio-reserva h2 { font-size: clamp(26px, 2.8vw, 35px); margin: 0 0 14px; line-height: 1.22; }
+.inicio-reserva p { max-width: 320px; color: #b7b3a9; font-size: 13px; margin: 0 0 26px; }
+.inicio-accion { display: inline-flex; align-items: center; justify-content: flex-start; gap: 9px; min-width: 252px; min-height: 56px; padding: 15px 19px; font-size: 15px; }
+.inicio-accion .icono { width: 22px; height: 22px; margin: 0; }
+.inicio-accion .inicio-flecha { width: 18px; margin-left: auto; }
+.inicio-emblema { width: 210px; height: 210px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+.inicio-proxima { padding: 27px; border: 1px solid var(--borde); border-radius: 22px; background: var(--superficie); }
+.inicio-proxima-titulo { display: flex; gap: 10px; align-items: center; margin-bottom: 22px; }
+.inicio-proxima-titulo .icono { width: 20px; color: var(--dorado); }
+.inicio-proxima h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+.inicio-proxima h3 { margin: 13px 0 10px; font-size: 21px; }
+.inicio-confirmado { display: inline-block; color: #a4deb2; background: #20352a; border-radius: 5px; padding: 3px 8px; font-size: 10px; font-weight: 700; }
+.inicio-proxima-fecha, .inicio-proxima-barbero { color: #b7b7b7; font-size: 12px; margin: 6px 0; }
+.inicio-proxima-fecha::first-letter { text-transform: uppercase; }
+.inicio-proxima-hora { font-size: 30px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.inicio-proxima-hora span { font-size: 14px; font-weight: 400; color: #aaa; }
+.inicio-proxima .inicio-enlace { margin-top: 16px; }
+.inicio-proxima-vacio-titulo { color: #eee !important; font-size: 18px !important; font-weight: 700; line-height: 1.4; }
+.inicio-sin-turno p { color: #a3a3a3; font-size: 12px; margin-bottom: 14px; }
+.inicio-enlace { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; text-decoration: none; }
+.inicio-enlace .icono { width: 16px; height: 16px; }
+.inicio-seccion { margin-top: 42px; scroll-margin-top: 120px; }
+.inicio-seccion-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.inicio-seccion-cabecera h2 { font-size: 24px; margin: 0 0 7px; }
+.inicio-seccion-cabecera p { color: #939393; font-size: 12px; margin: 0; }
+.inicio-servicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr)); gap: 20px; }
+.inicio-servicio { display: grid; grid-template-columns: 148px 1fr; min-width: 0; border: 1px solid #4c4330; border-radius: 16px; background: var(--superficie); overflow: hidden; }
+.inicio-servicio-imagen { position: relative; min-height: 190px; background: #282828; }
+.inicio-servicio-imagen > img { display: block; width: 100%; height: 100%; min-height: 190px; object-fit: cover; object-position: center 28%; }
+.inicio-servicio-icono { position: absolute; left: 12px; bottom: 12px; display: grid; place-items: center; width: 34px; height: 34px; background: #1b1b1be6; border: 1px solid #b49a55; border-radius: 9px; color: var(--dorado-claro); }
+.inicio-servicio-icono .icono { width: 20px; height: 20px; }
+.inicio-servicio-contenido { display: flex; flex-direction: column; align-items: flex-start; padding: 23px; min-width: 0; }
+.inicio-servicio h3 { margin: 0 0 8px; font-size: 20px; }
+.inicio-servicio-duracion { color: #aaa; font-size: 11px; margin: 0 0 12px; }
+.inicio-servicio-precio { font-size: 22px; font-weight: 800; margin: 0 0 10px; color: var(--dorado-claro); font-variant-numeric: tabular-nums; }
+.inicio-elegir-servicio { padding: 6px 0; background: none; border: 0; color: #dfc37c; text-decoration: underline; text-underline-offset: 4px; font-size: 12px; font-weight: 650; cursor: pointer; margin-top: auto; min-height: 32px; }
+.inicio-barberos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.inicio-barbero { display: grid; grid-template-columns: 90px minmax(0, 1fr); column-gap: 22px; align-items: center; border: 1px solid #47402e; border-radius: 16px; background: #1c1c1c; padding: 26px; text-align: left; }
+.inicio-barbero > img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #b8994c; padding: 3px; margin-bottom: 17px; }
+.inicio-barbero h3 { font-size: 16px; margin: 0 0 7px; letter-spacing: -.025em; }
+.inicio-barbero p { color: #a3a3a3; font-size: 11px; margin: 0 0 18px; }
+.inicio-barbero-enlace { display: inline-flex; align-items: center; gap: 7px; color: var(--dorado-claro); font-size: 11px; font-weight: 600; margin-top: auto; text-decoration: none; }
+.inicio-barbero-enlace .icono { width: 14px; height: 14px; }
+.inicio-barbero > img { grid-row: 1 / 4; margin: 0; }
+.inicio-barbero > p { margin-bottom: 11px; }
+.inicio-barbero-enlace { grid-column: 2; }
+.inicio-equipo-nota { color: #a7a18e; font-size: 11px; }
+.inicio-equipo-nota .icono { width: 16px; height: 16px; margin-right: 4px; color: var(--dorado); }
+.inicio-ayuda { display: flex; align-items: center; gap: 17px; padding: 22px 25px; margin-top: 36px; border-radius: 13px; background: #20201e; border: 1px solid #37342c; }
+.inicio-ayuda > .icono { color: var(--dorado); width: 26px; height: 26px; }
+.inicio-ayuda h2 { font-size: 15px; letter-spacing: -.015em; margin: 0 0 6px; }
+.inicio-ayuda p { color: #a9a9a9; font-size: 12px; margin: 0; }
+.inicio-ayuda > span { margin-left: auto; white-space: nowrap; font-size: 15px; color: var(--dorado-claro); font-weight: 700; }
+.inicio-vacio { border: 1px dashed #51472f; padding: 24px; border-radius: 14px; color: #bbb; font-size: 13px; }
+.inicio-vacio p { margin: 0; }
+@media (max-width: 1050px) { .inicio-emblema { width: 160px; height: 160px; } .inicio-reserva { padding: 26px; } .inicio-pagina { grid-template-columns: minmax(0, 1fr) 295px; } }
+@media (max-width: 850px) { .inicio-pagina { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bienvenida" "aviso" "reserva" "servicios" "equipo" "proxima" "ayuda"; } .inicio-proxima { padding: 24px; margin-top: 30px; } .inicio-barberos { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } .inicio-emblema { width: 230px; height: 230px; } .inicio-reserva { padding: 32px; } }
+@media (max-width: 600px) {
+    .inicio-pagina { padding-top: 26px !important; }
+    .inicio-bienvenida { margin-bottom: 23px; display: block; }
+    .inicio-bienvenida h1 { font-size: 29px; margin-bottom: 9px; }
+    .inicio-bienvenida p { font-size: 12px; max-width: 290px; }
+    .inicio-horario { display: none; }
+    .inicio-reserva { padding: 23px; min-height: auto; border-radius: 17px; }
+    .inicio-reserva-texto { width: 100%; }
+    .inicio-reserva h2 { font-size: 25px; max-width: 250px; }
+    .inicio-reserva p { font-size: 12px; max-width: 240px; margin-bottom: 22px; }
+    .inicio-accion { width: 100%; min-width: 0; min-height: 54px; font-size: 14px; }
+    .inicio-emblema { position: absolute; width: 110px; height: 110px; right: -20px; top: 6px; opacity: .19; }
+    .inicio-proxima { border-radius: 15px; padding: 21px; }
+    .inicio-proxima-titulo { margin-bottom: 15px; }
+    .inicio-sin-turno p { margin-bottom: 8px; }
+    .inicio-proxima-vacio-titulo { font-size: 16px !important; }
+    .inicio-proxima .inicio-enlace { margin-top: 10px; }
+    .inicio-seccion { margin-top: 30px; }
+    .inicio-seccion-cabecera { gap: 10px; margin-bottom: 16px; }
+    .inicio-seccion-cabecera h2 { font-size: 21px; margin-bottom: 5px; }
+    .inicio-seccion-cabecera p { font-size: 11px; }
+    .inicio-seccion-cabecera > .inicio-enlace { font-size: 11px; white-space: nowrap; }
+    .inicio-servicios { display: grid; grid-auto-flow: column; grid-auto-columns: 88%; grid-template-columns: none; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 0 0 12px; scrollbar-width: thin; scrollbar-color: #64502b #191919; }
+    .inicio-servicio { grid-template-columns: 95px minmax(0, 1fr); scroll-snap-align: start; }
+    .inicio-servicio-contenido { padding: 17px; }
+    .inicio-servicio h3 { font-size: 17px; }
+    .inicio-servicio-imagen, .inicio-servicio-imagen > img { min-height: 178px; }
+    .inicio-servicio-duracion { font-size: 10px; }
+    .inicio-servicio-precio { font-size: 20px; }
+    .inicio-equipo-nota { display: none; }
+    .inicio-barberos { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 12px; gap: 13px; scrollbar-width: thin; scrollbar-color: #64502b #191919; }
+    .inicio-barbero { display: flex; flex-direction: column; text-align: center; scroll-snap-align: start; padding: 19px 10px; }
+    .inicio-barbero > img { width: 78px; height: 78px; margin-bottom: 13px; }
+    .inicio-barbero h3 { font-size: 14px; }
+    .inicio-ayuda { flex-wrap: wrap; padding: 20px; gap: 12px; margin-top: 26px; }
+    .inicio-ayuda > div { flex: 1; min-width: 210px; }
+    .inicio-ayuda > span { margin-left: 38px; font-size: 14px; }
+}
