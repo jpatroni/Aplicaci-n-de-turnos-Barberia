@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Barberia.Api.Tests;
 
+[Collection("SqlLocal")]
 public class AislamientoSqlTests
 {
     private static CancellationToken Cancelacion => TestContext.Current.CancellationToken;
@@ -91,7 +92,7 @@ public class AislamientoSqlTests
         }
     }
 
-    private sealed class BaseSqlDePrueba : IAsyncDisposable
+    internal sealed class BaseSqlDePrueba : IAsyncDisposable
     {
         private readonly string _nombre = "BarberUP_Api_Test_" + Guid.NewGuid().ToString("N")[..12];
         private readonly string _master;
@@ -121,7 +122,7 @@ public class AislamientoSqlTests
             {
                 using var master = new SqlConnection(datos._master);
                 await master.OpenAsync(Cancelacion);
-                using var crear = new SqlCommand($"CREATE DATABASE [{datos._nombre}];", master) { CommandTimeout = 15 };
+                using var crear = new SqlCommand($"CREATE DATABASE [{datos._nombre}];", master) { CommandTimeout = 60 };
                 await crear.ExecuteNonQueryAsync(Cancelacion);
                 datos._creada = true;
                 await datos.Ejecutar("""

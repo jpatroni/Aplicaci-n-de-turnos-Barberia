@@ -9,7 +9,8 @@ raíz del repositorio:
 ```
 
 El ejecutable crea una base temporal validada `BarberUP_TM_Test_` y aplica el
-esquema de pruebas y las migraciones 07–09 en copias adaptadas a esa base. El primer
+esquema de pruebas y las migraciones 07–09 y 14 en copias adaptadas a esa base. La 14
+se aplica dos veces para comprobar idempotencia. El primer
 acceso global se crea mediante `InicializacionTotalManager`, la operación real de
 la herramienta del operador. El resto del personal se crea por el formulario web.
 Las contraseñas se generan en memoria y no se imprimen ni incluyen en el informe.
@@ -44,3 +45,32 @@ nueve turnos, tres barberos y un local habituales se conservaron.
 claves, hashes o cookies. La captura visual con Chrome fue bloqueada por la revisión
 automática, sin un motivo más específico; no se ejecutó ni se cambió una política
 para ejecutarla. Queda pendiente la inspección visual en navegador.
+
+## Configuración pública de cada barbería
+
+La ampliación actual pasó 81 comprobaciones SQL/HTTP en
+`resultado-configuracion-locales.json`, conservando el informe histórico anterior.
+Incluye los dos accesos a configuración: Administración para el propio local y
+TotalManager para el local seleccionado. Datos revalida rol, pertenencia, estado
+del local y versión de credenciales; el formulario conserva ViewState y un token
+asociado a la cuenta y al local.
+
+Se probaron campos de identidad manipulados, formularios de otra cuenta o local,
+ausencia de token, clientes y Recepción, cuentas revocadas y locales pausados.
+Dos inicios públicos muestran nombres, teléfonos, WhatsApp, Instagram y horarios
+distintos, sin contactos de demostración ni datos cruzados. Un contacto vacío
+oculta su enlace; nombres con caracteres HTML se codifican e Instagram admite
+solo usuarios o enlaces oficiales.
+
+La disponibilidad, la reserva y la reprogramación respetan la configuración de
+días y horas de cada local. Cambiar el horario conserva las reservas confirmadas.
+La prueba utiliza datos ficticios, elimina su base, servidor y foto temporales y
+no envía correos ni mensajes de WhatsApp.
+
+## Asistencia
+
+`Asistencia.cs` marca turnos como Atendido o No asistió desde la agenda, corrige un
+registro y comprueba el contador de visitas de Mi cuenta. También verifica que no se
+puedan marcar turnos futuros, cancelados o de otra barbería, y que un turno atendido
+siga ocupando su horario. Agrega a la base temporal la restricción `CK_Turnos_Estado`
+del hosting para confirmar que no hace falta cambiarla.

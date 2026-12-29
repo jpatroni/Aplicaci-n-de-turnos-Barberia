@@ -1,15 +1,15 @@
 # Plantilla de recordatorio de turno
 
-Preparada el 19/12/2026. Ese mismo día la usuaria completó la creación en Meta;
-la captura del panel muestra **En revisión**, categoría **Utilidad** e idioma
-**Spanish (ARG)**. La aprobación y el envío real de esta plantilla siguen pendientes.
-Este documento no activa envíos automáticos.
+Preparada y enviada a revisión el 19/12/2026. El 20/12/2026 la captura del panel
+muestra la plantilla **Activa**, categoría **Utilidad** e idioma **Spanish (ARG)**.
+Ese día la usuaria completó el envío manual desde C# y confirmó la recepción
+del recordatorio en su propio WhatsApp. Los envíos automáticos siguen desactivados.
 
 ## Datos para WhatsApp Manager
 
-- Nombre propuesto: `barberup_recordatorio_turno_v1`.
-- Categoría propuesta: **Utilidad / Utility**, por recordar una reserva existente,
-  sin promociones. Meta determina la categoría y la aprobación finales.
+- Nombre aprobado y probado: `barberup_recordatorio_turno_v1`.
+- Categoría mostrada por Meta: **Utilidad / Utility**, para recordar una reserva
+  existente, sin promociones.
 - Idioma elegido: **Spanish (ARG)**, cuyo código es `es_AR` según la referencia
   de idiomas de Meta. El programa debe enviar ese mismo código.
 - Parámetros: **posicionales / numéricos**, del `{{1}}` al `{{6}}`.
@@ -52,9 +52,9 @@ conservar este borrador y verificar los requisitos que indique Meta antes de
 configurar una cuenta o un número de producción. No cambiar de cuenta ni de
 número para evadir una restricción.
 
-La creación ya se completó; la aprobación y una nueva prueba manual con esta
-plantilla siguen pendientes. El éxito con Jasper's Market acredita el transporte
-del mensaje de demostración, no la aprobación de este recordatorio.
+La creación, la aprobación y la prueba manual de esta plantilla ya se completaron.
+Para otro emisor o local hay que comprobar su propia cuenta, plantilla y permisos;
+esta prueba no acredita el alta de otras barberías ni una configuración de producción.
 
 ## Clase de C# preparada
 
@@ -67,13 +67,31 @@ El ID debe proceder de un contexto de servidor autorizado. La clase comprueba
 que sea positivo y coincida con `recordatorio.BarberiaId`; esto no sustituye la
 autorización web ni la verificación en SQL de las relaciones de la reserva.
 Rechaza datos de texto vacíos. No consulta SQL, elige un teléfono, carga tokens,
-envía mensajes ni consume la cola de correo. Todavía no se invoca desde un
-procesador automático.
+envía mensajes ni consume la cola de correo. El procesador local la usa en los
+ensayos con transporte simulado; no hay una ejecución real automática activada.
 
 Validación local del 19/12/2026: compilación Release correcta y 45 comprobaciones
 en `Pruebas/WhatsAppSimulado`. Incluyen el JSON resultante con los seis valores,
 una cultura de proceso diferente, dos barberías y rechazos antes del transporte.
 Se usaron datos ficticios, sin consultar SQL ni enviar mensajes a Meta.
+
+## Prueba manual real confirmada
+
+El 20/12/2026 la operadora abrió `ProbarWhatsApp.cmd`, eligió la plantilla
+`barberup_recordatorio_turno_v1`, idioma `es_AR` y seis parámetros de texto.
+Se usaron datos ficticios de cliente, barbería, fecha, hora, servicio y barbero.
+La usuaria confirmó que el mensaje llegó a su propio WhatsApp.
+
+La prueba acredita el envío desde C# mediante Meta y la recepción manual de esta
+plantilla. No consultó reservas ni consumió la cola SQL, no ejecutó la planificación
+de 24 horas y no registró un estado de entrega mediante webhook. No se guardaron
+el token ni el teléfono personal en esta documentación. El hosting sigue sin cambios.
+
+Después de esta prueba la usuaria guardó el emisor con `ConfigurarWhatsApp.cmd`
+y volvió a comprobarlo con `RevisarWhatsApp.cmd`, sin reingresar el token. La
+lectura privada y el acceso GET quedaron confirmados. También se verificaron
+en la base local su autorización y una reserva futura con antelación suficiente;
+la reserva todavía no se incorporó a la cola ni tiene un procesador real activo.
 
 ## Conexión con los turnos: trabajo posterior
 
@@ -151,8 +169,9 @@ simulado. La base temporal se eliminó y no se enviaron mensajes reales.
 - Integrar los estados posteriores de Meta y la conciliación de resultados
   inciertos; la aceptación ya se registra separada de la entrega, sin reintentos
   automáticos ante incertidumbre.
-- Confirmar la aprobación, probar el recordatorio real, preparar la configuración
-  privada y su ejecución en el servidor. El hosting sigue sin cambios.
+- Preparar la configuración privada y la ejecución en el servidor. La plantilla
+  de prueba ya está activa y su entrega manual se confirmó; falta verificar el
+  recorrido automático desde una reserva real. El hosting sigue sin cambios.
 
 ## Fuentes
 

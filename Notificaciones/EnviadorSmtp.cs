@@ -18,10 +18,16 @@ namespace Notificaciones
     public sealed class EnviadorSmtp : IEnviadorCorreo
     {
         private readonly ConfiguracionCorreo configuracion;
-        public EnviadorSmtp(ConfiguracionCorreo configuracion) { this.configuracion=configuracion; }
+        private readonly int tiempoEsperaMs;
+        public EnviadorSmtp(ConfiguracionCorreo configuracion) : this(configuracion, 15000) { }
+        public EnviadorSmtp(ConfiguracionCorreo configuracion, int tiempoEsperaMs)
+        {
+            if(tiempoEsperaMs<1000 || tiempoEsperaMs>30000)throw new ArgumentOutOfRangeException(nameof(tiempoEsperaMs));
+            this.configuracion=configuracion;this.tiempoEsperaMs=tiempoEsperaMs;
+        }
         private SmtpClient Conectar()
         {
-            var cliente=new SmtpClient { Timeout=15000 };
+            var cliente=new SmtpClient { Timeout=tiempoEsperaMs };
             try
             {
                 cliente.Connect(configuracion.Host,configuracion.Puerto,

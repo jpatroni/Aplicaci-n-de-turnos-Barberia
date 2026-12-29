@@ -6,11 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#121212" />
     <meta name="color-scheme" content="dark" />
+    <asp:PlaceHolder ID="metadatosInstalacionApp" runat="server" />
     <title>BarberUP · Tu próximo turno</title>
     <link rel="icon" type="image/jpeg" href="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" />
     <link rel="preload" href="<%= ResolveUrl("~/Content/fonts/Manrope-variable.ttf") %>" as="font" type="font/ttf" crossorigin="anonymous" />
     <link href="<%= ResolveUrl("~/Content/bootstrap.min.css") %>" rel="stylesheet" />
     <link href="<%= ResolveUrl("~/Content/estilos.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/estilos.css")).Ticks %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Content/instalar-app.css") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/instalar-app.css")).Ticks %>" rel="stylesheet" />
     <asp:ContentPlaceHolder ID="head" runat="server" />
 </head>
 <body class="barberup-app" data-pagina="<%= System.IO.Path.GetFileName(Page.AppRelativeVirtualPath).ToLowerInvariant() %>" data-intro="<%= Page.IsPostBack ? "false" : "true" %>">
@@ -41,7 +43,7 @@
                 <div class="container">
                     <a class="navbar-brand" href="<%= DestinoInicio %>" aria-label="BarberUP, ir al inicio">
                         <img class="marca-logo" src="<%= ResolveUrl("~/Imagenes/barberup-intro-poster.jpg") %>" width="54" height="54" alt="" />
-                        <span>Barber<span class="marca-up">UP</span></span>
+                        <span class="marca-identidad"><span>Barber<span class="marca-up">UP</span></span><% if (LocalActual != null) { %><span class="marca-local"><%= NombreLocal %></span><% } %></span>
                     </a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú">
                         <svg class="icono" aria-hidden="true"><use href="#icon-menu" /></svg>
@@ -61,18 +63,27 @@
                 </div>
             </nav>
 
+            <% if (LocalActual != null) { %>
+            <aside id="avisoInstalarApp" class="instalar-aviso container" aria-label="Acceso desde tu celular" data-local="<%= Server.HtmlEncode(LocalActual.Slug) %>" hidden>
+                <img src="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>" width="48" height="48" alt="" />
+                <div class="instalar-aviso-texto"><strong>Tu barbería, a un toque.</strong><p>Agregá <%= NombreLocal %> a la pantalla de inicio de tu celular.</p></div>
+                <button type="button" class="btn btn-dorado" data-instalar-app>Agregar al celular</button>
+                <button type="button" class="instalar-cerrar" id="posponerInstalacion" aria-label="Cerrar sugerencia de acceso directo">×</button>
+            </aside>
+            <% } %>
+
             <main id="contenidoPrincipal" tabindex="-1">
                 <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server" />
             </main>
 
             <footer class="pie-contacto" id="contacto" aria-labelledby="tituloContacto">
                 <div class="container pie-contacto-contenido">
-                    <div class="pie-marca"><a class="marca-texto" href="<%= DestinoInicio %>">BarberUP</a><p>Un buen corte. Un buen momento.</p><button type="button" class="reproducir-bienvenida">Ver bienvenida</button></div>
-                    <div><h2 id="tituloContacto">Contacto</h2><p><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg> 11 5555-0100</p><p class="pie-horario">Martes a sábado, de 9:00 a 21:00</p></div>
-                    <div class="pie-contacto-redes" aria-label="Redes sociales de muestra">
-                        <span class="pie-contacto-red"><svg class="icono" aria-hidden="true"><use href="#icon-whatsapp" /></svg> WhatsApp</span>
-                        <span class="pie-contacto-red"><svg class="icono" aria-hidden="true"><use href="#icon-instagram" /></svg> Instagram</span>
-                        <small>Datos de contacto de demostración.</small>
+                    <div class="pie-marca"><a class="marca-texto" href="<%= DestinoInicio %>"><%= NombreLocal %></a><p>Turnos gestionados con BarberUP.</p><button type="button" class="reproducir-bienvenida">Ver bienvenida</button></div>
+                    <div><h2 id="tituloContacto">Contacto</h2><% if (!string.IsNullOrEmpty(TelefonoLocal)) { %><p><a href="<%= Server.HtmlEncode("tel:" + TelefonoLocal) %>"><svg class="icono" aria-hidden="true"><use href="#icon-telefono" /></svg> <%= Server.HtmlEncode(TelefonoLocal) %></a></p><% } %><% if (LocalActual != null) { %><p class="pie-horario"><%= Server.HtmlEncode(LocalActual.Horario.Descripcion) %></p><% } %></div>
+                    <div class="pie-contacto-redes" aria-label="Contacto y accesos de la barbería">
+                        <% if (LocalActual != null) { %><button type="button" class="instalar-enlace" data-instalar-app hidden>Agregar al celular</button><% } %>
+                        <% if (!string.IsNullOrEmpty(UrlWhatsAppLocal)) { %><a class="pie-contacto-red" href="<%= Server.HtmlEncode(UrlWhatsAppLocal) %>" target="_blank" rel="noopener noreferrer"><svg class="icono" aria-hidden="true"><use href="#icon-whatsapp" /></svg> WhatsApp</a><% } %>
+                        <% if (!string.IsNullOrEmpty(UrlInstagramLocal)) { %><a class="pie-contacto-red" href="<%= Server.HtmlEncode(UrlInstagramLocal) %>" target="_blank" rel="noopener noreferrer"><svg class="icono" aria-hidden="true"><use href="#icon-instagram" /></svg> Instagram</a><% } %>
                     </div>
                 </div>
             </footer>
@@ -86,7 +97,20 @@
             </nav>
         </div>
     </form>
+    <% if (LocalActual != null) { %>
+    <dialog id="ayudaInstalarApp" class="instalar-dialogo" aria-labelledby="tituloInstalarApp" aria-describedby="descripcionInstalarApp">
+        <button type="button" class="instalar-cerrar" id="cerrarAyudaInstalar" aria-label="Cerrar instrucciones">×</button>
+        <img src="<%= ResolveUrl("~/Imagenes/logo-barberia.png") %>" width="64" height="64" alt="" />
+        <h2 id="tituloInstalarApp">Tu próximo turno, más cerca.</h2>
+        <p id="descripcionInstalarApp">Guardá el acceso a <%= NombreLocal %> y abrilo desde un ícono en tu celular.</p>
+        <ol id="pasosInstalarApp"></ol>
+        <p class="instalar-nota">Si abriste el enlace desde WhatsApp o Instagram, elegí primero <strong>Abrir en el navegador</strong> en su menú.</p>
+        <p class="instalar-nota">Necesitás conexión a internet para consultar y reservar turnos.</p>
+        <button type="button" class="btn btn-dorado" id="entendidoInstalarApp">Entendido</button>
+    </dialog>
+    <% } %>
     <script src="<%= ResolveUrl("~/Scripts/bootstrap.bundle.min.js") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/barberup.js") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/barberup.js")).Ticks %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/instalar-app.js") %>?v=<%= System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/instalar-app.js")).Ticks %>" defer></script>
 </body>
 </html>

@@ -2,6 +2,8 @@
 
 TP integrador. La idea es organizar los servicios, los clientes, los barberos y sus turnos. Lo vamos desarrollando según las etapas de la materia.
 
+Los controles de dependencias, secretos y publicación HTTPS están documentados en [Herramientas/Seguridad](Herramientas/Seguridad/README.md).
+
 ## Qué hicimos hasta ahora
 
 - Creamos las clases Cliente, Barbero, Servicio y Turno y el enum EstadoTurno.

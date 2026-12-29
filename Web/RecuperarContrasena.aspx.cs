@@ -45,6 +45,7 @@ namespace Aplicación_de_turnos_Barberia
             {
                 new ServicioRecuperacion(ConfiguracionCorreo.Cargar()).Solicitar(txtEmail.Text.Trim(),
                     local == null ? (int?)null : local.Id, Request.UserHostAddress ?? "desconocido", DateTime.UtcNow);
+                EnvioInmediato.Iniciar();
                 lblMensaje.Text = "Si el correo corresponde a una cuenta habilitada, recibirás un enlace. Revisá también el correo no deseado. Podés volver a solicitarlo en unos minutos.";
             }
             catch (ConfigurationErrorsException) { lblMensaje.Text = "La recuperación por correo todavía no está disponible."; }

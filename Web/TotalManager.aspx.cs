@@ -26,6 +26,7 @@ namespace Aplicación_de_turnos_Barberia
             {
                 new ServicioRecuperacion(ConfiguracionCorreo.Cargar()).SolicitarDesdeTotalManager(
                     TotalManagerId, local, usuario, Request.UserHostAddress ?? "desconocido", DateTime.UtcNow);
+                EnvioInmediato.Iniciar();
                 MostrarMensaje("Si la cuenta sigue habilitada, recibirá un enlace para elegir su contraseña. El envío puede demorar unos minutos.");
             });
         }

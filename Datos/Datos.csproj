@@ -44,6 +44,10 @@
   <ItemGroup>
     <Compile Include="BarberoDatos.cs" />
     <Compile Include="BarberiaDatos.cs" />
+    <Compile Include="ConfiguracionBarberiaDatos.cs" />
+    <Compile Include="ControlIngresoDatos.cs" />
+    <Compile Include="ProgramadorAvisosDatos.cs" />
+    <Compile Include="..\SeguridadCompartida\ControlIntentosIngresoSql.cs"><Link>Seguridad\ControlIntentosIngresoSql.cs</Link></Compile>
     <Compile Include="GestionBarberiasDatos.cs" />
     <Compile Include="InicializacionTotalManager.cs" />
     <Compile Include="ClienteDatos.cs" />
@@ -60,6 +64,11 @@
   </ItemGroup>
   <ItemGroup>
     <WCFMetadata Include="Connected Services\" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\SeguridadCompartida\ReservarIntentoIngreso.sql">
+      <LogicalName>BarberUP.Seguridad.ReservarIntentoIngreso.sql</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Dominio\Dominio.csproj">

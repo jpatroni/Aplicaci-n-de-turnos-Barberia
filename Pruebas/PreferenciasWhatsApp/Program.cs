@@ -65,7 +65,7 @@ internal static class Program
                     using (var q = new SqlCommand("SELECT DB_ID(@Db)",c)) { q.Parameters.AddWithValue("@Db",db); eliminada=q.ExecuteScalar()==DBNull.Value; }
                 }
             }
-            File.WriteAllText(Path.Combine(repo,"Pruebas","PreferenciasWhatsApp","resultado-2026-12-19.json"),
+            File.WriteAllText(Path.Combine(repo,"Pruebas","PreferenciasWhatsApp","resultado-selector-pais.json"),
                 new JavaScriptSerializer().Serialize(new { Resultado=correcto?"Correcto":"Fallido", Comprobaciones=comprobaciones,
                     BaseTemporalEliminada=eliminada, MensajesEnviados=0 }));
             Console.WriteLine("Base temporal eliminada=" + eliminada + "; solo se detuvo el IIS de esta prueba.");
@@ -111,6 +111,22 @@ internal static class Program
         Ok(!datos.LeerPropia(usuarioA,0,1).PermiteRecordatorios,"Una cuenta empieza sin autorización de WhatsApp");
         Ok(ReglasPreferenciaWhatsApp.NormalizarTelefono("+54 (11) 0000-0001")=="541100000001", "Se eliminan separadores sin agregar el 9 ni cambiar los dígitos");
         Ok(ReglasPreferenciaWhatsApp.NormalizarTelefono("+54 9 11 0000 0001")=="5491100000001", "El 9 se conserva si la persona lo ingresó");
+        Ok(ReglasPreferenciaWhatsApp.UnirTelefono("54","11 0000-0001")=="541100000001", "Argentina une el prefijo elegido al número nacional sin agregar un 9");
+        Ok(ReglasPreferenciaWhatsApp.UnirTelefono("54","9 11 0000 0001")=="5491100000001", "Un número argentino existente conserva el 9 móvil explícito");
+        Ok(ReglasPreferenciaWhatsApp.UnirTelefono("39","06 0000 0001")=="390600000001", "El cero nacional significativo de Italia se conserva");
+        Ok(ReglasPreferenciaWhatsApp.UnirTelefono("598","99000001")=="59899000001", "Otro país se combina con su propio prefijo");
+        foreach (string nacional in new[] {"01100000001", "541100000001", "+541100000001", "111500000001", "11\n00000001", "１１０００００００１"})
+            Rechaza<ArgumentException>(()=>ReglasPreferenciaWhatsApp.UnirTelefono("54",nacional), "Argentina rechaza troncal, prefijo repetido o formato inválido (caso "+comprobaciones.Count+")");
+        Rechaza<ArgumentException>(()=>ReglasPreferenciaWhatsApp.UnirTelefono("999","1100000001"),"Un prefijo inexistente se rechaza en el servidor");
+        Rechaza<ArgumentException>(()=>ReglasPreferenciaWhatsApp.UnirTelefono("1","12120000001"),"El prefijo compartido +1 tampoco se duplica en el número nacional");
+        Ok(CodigosTelefonicosPais.Separar("541100000001",out var prefijo,out var nacionalGuardado)
+            && prefijo=="54" && nacionalGuardado=="1100000001", "Un número anterior de Argentina se separa sin modificar sus dígitos");
+        Ok(CodigosTelefonicosPais.Separar("5491100000001",out prefijo,out nacionalGuardado)
+            && prefijo=="54" && nacionalGuardado=="91100000001", "Separar un número anterior no quita el 9 argentino");
+        Ok(CodigosTelefonicosPais.Separar("358400000001",out prefijo,out nacionalGuardado)
+            && prefijo=="358" && nacionalGuardado=="400000001", "La separación elige el prefijo completo más específico");
+        Ok(CodigosTelefonicosPais.Todos.Count(p=>p.Prefijo=="1")==1
+            && CodigosTelefonicosPais.Todos.Single(p=>p.Prefijo=="1").Nombre.Contains("Canadá"), "Los países con +1 comparten una opción sin ambigüedad al recargar");
         foreach (string telefono in new[] { "", "123", "01234567", "1234567890123456", "５４１１０００００００１", "+5411\n00000001", "54+1100000001" })
             Rechaza<ArgumentException>(()=>datos.GuardarPropia(usuarioA,0,1,telefono,true),"Teléfono inválido rechazado sin persistir (caso "+comprobaciones.Count+")");
         Ok((int)Sql("SELECT COUNT(*) FROM dbo.PreferenciasWhatsAppClientes")==0,"Las entradas inválidas no crean preferencias");
@@ -165,9 +181,9 @@ internal static class Program
         if(!campos.ContainsKey("__VIEWSTATE")) throw new InvalidOperationException("No se recibió el formulario de prueba.");
         return campos;
     }
-    private static Dictionary<string,string> DatosAvisos(string html,string telefono,bool permite)
+    private static Dictionary<string,string> DatosAvisos(string html,string telefono,bool permite,string prefijo="54")
     {
-        var campos=Campos(html); campos[Campo+"txtWhatsApp"]=telefono; campos[Campo+"btnGuardarAvisos"]="Guardar preferencias";
+        var campos=Campos(html); campos[Campo+"txtWhatsApp"]=telefono; campos[Campo+"ddlPaisWhatsApp"]=prefijo; campos[Campo+"btnGuardarAvisos"]="Guardar preferencias";
         if(permite) campos[Campo+"chkPermitirWhatsApp"]="on";
         return campos;
     }
@@ -208,22 +224,34 @@ internal static class Program
         var formularioA=await Get(a,rutaA);
         Ok(formularioA.Codigo==200 && formularioA.SinCache && formularioA.Html.Contains("HTTP A "+marca),"El formulario autenticado corresponde al local y no se guarda en caché");
         Ok(!Regex.IsMatch(formularioA.Html,"<input[^>]*chkPermitirWhatsApp[^>]*checked",RegexOptions.IgnoreCase),"El formulario no activa la autorización por defecto");
+        Ok(Regex.IsMatch(formularioA.Html,"<option[^>]*selected=\"selected\"[^>]*value=\"54\"|<option[^>]*value=\"54\"[^>]*selected=\"selected\"")
+            && formularioA.Html.Contains("tel-national"), "El cliente nuevo recibe Argentina seleccionada y un campo de número nacional");
         Ok((await Get(a,rutaB)).Codigo==403,"Una sesión de A no abre las preferencias del local B");
         Ok((await Get(admin,rutaA)).Codigo==403,"Administración no accede a la pantalla de consentimiento del cliente");
-        var forjados=DatosAvisos(formularioA.Html,"+54 (11) 0000-0011",true);
+        var forjados=DatosAvisos(formularioA.Html,"(11) 0000-0011",true);
         forjados["UsuarioId"]=usuarioB.ToString(); forjados["BarberiaId"]="2"; forjados["ClienteId"]="999999";
         var guardado=await Post(a,rutaA+"?UsuarioId="+usuarioB+"&BarberiaId=2&ClienteId=999999",forjados);
         Ok(guardado.Codigo==200 && guardado.Html.Contains("Tus preferencias quedaron guardadas."),"El formulario guarda usando la identidad de sesión e ignora IDs manipulados");
         Ok(datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011" && !datos.LeerPropia(usuarioB,0,2).PermiteRecordatorios && !datos.LeerPropia(usuarioOtroA,0,1).PermiteRecordatorios,
             "Los cambios de A no afectan a otro cliente del mismo local ni a B");
+        Ok(guardado.Html.Contains("value=\"1100000011\"") && !guardado.Html.Contains("value=\"541100000011\""), "El formulario recarga el número guardado sin duplicar el país");
         var formularioB=await Get(b,rutaB);
-        Ok(!formularioB.Html.Contains("541100000011") && !formularioB.Html.Contains("HTTP A "+marca),"El cliente B no recibe datos ni teléfonos del local A");
-        await Post(b,rutaB,DatosAvisos(formularioB.Html,"541100000022",true));
-        Ok(datos.LeerPropia(usuarioB,0,2).Telefono=="541100000022" && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "Ambas barberías conservan su propio consentimiento y número");
-        var copia=DatosAvisos((await Get(a,rutaA)).Html,"541100000033",true);
+        Ok(!formularioB.Html.Contains("1100000011") && !formularioB.Html.Contains("HTTP A "+marca),"El cliente B no recibe datos ni teléfonos del local A");
+        var guardadoB=await Post(b,rutaB,DatosAvisos(formularioB.Html,"99000022",true,"598"));
+        Ok(datos.LeerPropia(usuarioB,0,2).Telefono=="59899000022" && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "Ambas barberías conservan su propio consentimiento, país y número");
+        Ok(Regex.IsMatch(guardadoB.Html,"<option[^>]*selected=\"selected\"[^>]*value=\"598\"|<option[^>]*value=\"598\"[^>]*selected=\"selected\"")
+            && guardadoB.Html.Contains("value=\"99000022\""), "Elegir Uruguay conserva su país y número al guardar");
+        var prefijoForjado=await Post(a,rutaA,DatosAvisos((await Get(a,rutaA)).Html,"1100000011",true,"999"));
+        Ok((prefijoForjado.Codigo==400 || prefijoForjado.Codigo==500) && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "Un país manipulado fuera de la lista no cambia el destino");
+        foreach (string numeroInvalido in new[] {"01100000011","541100000011"})
+        {
+            var rechazo=await Post(a,rutaA,DatosAvisos((await Get(a,rutaA)).Html,numeroInvalido,true));
+            Ok(rechazo.Codigo==200 && !rechazo.Html.Contains("Tus preferencias quedaron guardadas.") && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "HTTP rechaza el cero inicial o el país repetido sin modificar preferencias");
+        }
+        var copia=DatosAvisos((await Get(a,rutaA)).Html,"1100000033",true);
         var cruzado=await Post(otroA,rutaA,copia);
         Ok((cruzado.Codigo==400 || cruzado.Codigo==500) && !datos.LeerPropia(usuarioOtroA,0,1).PermiteRecordatorios,"Un formulario de otro cliente del mismo local no puede reutilizarse");
-        var sinToken=DatosAvisos((await Get(a,rutaA)).Html,"541100000044",true); sinToken.Remove(Campo+"hfTokenAvisos");
+        var sinToken=DatosAvisos((await Get(a,rutaA)).Html,"1100000044",true); sinToken.Remove(Campo+"hfTokenAvisos");
         Ok((await Post(a,rutaA,sinToken)).Codigo==400 && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "Un POST sin token del formulario no modifica el destinatario");
         var invalido=await Post(a,rutaA,DatosAvisos((await Get(a,rutaA)).Html,"123",true));
         Ok(invalido.Codigo==200 && datos.LeerPropia(usuarioA,0,1).Telefono=="541100000011", "La validación del servidor impide reemplazar el teléfono por una entrada inválida");

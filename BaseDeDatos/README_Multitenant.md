@@ -32,6 +32,7 @@ local. No están preparados para ejecutarse directamente sobre el hosting.
 | `09_Local_EnlacesDeRegistro.sql` | Slug público con formato válido y unicidad por local. |
 | `10_Local_RecuperacionContrasenas.sql` | Versión de credenciales, recuperación de uso único, límites de solicitud y cola de correo. |
 | `11_Local_RecordatoriosTurnos.sql` | Agenda en UTC y cola de recordatorios con relaciones compuestas por barbería. |
+| `15_Local_ControlIntentosIngreso.sql` | Contadores temporales de ingreso compartidos por Web y API, sin guardar credenciales ni cambiar usuarios. |
 
 Los scripts conservan datos existentes y se pueden repetir. Si detectan relaciones
 incoherentes, abortan el cambio. El esquema previo de barberías y asignación de
@@ -40,6 +41,8 @@ una migración completa del hosting.
 
 Los enlaces locales de BarberUP son `/b/barberup` y `/b/barberup/registro`.
 Estos cambios no se desplegaron en producción.
+
+El límite de ingreso cuenta 10 intentos por correo en 15 minutos y 100 por origen en 5 minutos. Es persistente en SQL y no se reinicia al cambiar de sesión, enlace o proceso. La migración 15 debe aplicarse antes de desplegar el código que la requiere; ver [Seguridad](../Herramientas/Seguridad/README.md#límite-de-intentos-de-ingreso).
 
 ## Inicio, catálogo, cuenta y navegación web
 
@@ -198,6 +201,38 @@ la revisión automática bloqueó la captura con Chrome sin indicar un motivo es
 
 ## Pendientes antes de habilitar varios locales
 
+### Identidad, contactos y horarios por local
+
+Implementado localmente: Administración tiene «Mi barbería» y TotalManager tiene
+«Configurar barbería» en cada local. Comparten un formulario con nombre, teléfono
+de contacto, WhatsApp de contacto, Instagram y días/horas de atención. El WhatsApp
+de contacto es un enlace de conversación; no cambia credenciales ni emisores de Meta.
+
+La migración `14_Local_ConfiguracionBarberias.sql` crea una tabla por BarberiaId,
+sin copiar contactos de demostración. Se aplicó dos veces en la base local y empezó
+vacía. Los locales sin configuración mantienen la agenda inicial de martes a sábado
+de 09:00 a 21:00 y no publican contactos inventados.
+
+Datos revalida actor, versión de credenciales y perfil en una transacción. El
+administrador solo puede consultar/editar su local activo; TotalManager puede
+asistir a cualquier local, incluso pausado. Esta edición no permite cambiar el
+slug, estado, personal ni identidad del local. Los formularios vinculan su token
+a cuenta y barbería y no admiten elegir al actor desde parámetros de la petición.
+
+El inicio muestra el nombre del local como título principal. La cabecera, pie,
+contacto para cambios de turno y Mi cuenta usan sus datos. Cada enlace público
+resuelve su propia configuración y se ocultan los contactos no cargados.
+
+El horario es un intervalo del mismo día para los días seleccionados, en pasos de
+media hora y con la zona de Argentina que ya usa la aplicación. La disponibilidad,
+reserva y reprogramación lo consultan por local; las escrituras vuelven a validar
+el horario en su transacción. Cambiarlo no cancela reservas ya confirmadas.
+
+Validación: compilación Web correcta y 81 comprobaciones SQL/HTTP en
+`Pruebas/TotalManagerHttp`. No se cambiaron datos públicos de locales reales para
+el ensayo. Antes de desplegar el código hay que aplicar la migración 14 en el
+hosting junto con las migraciones locales anteriores; el hosting sigue sin cambios.
+
 ### Preferencias de WhatsApp del cliente
 
 El 19/12/2026 se agregó `/b/{slug}/avisos`, con acceso desde Mi cuenta. La
@@ -229,7 +264,13 @@ La cola de WhatsApp y su procesador por barbería se verificaron el 19/12/2026
 con 47 comprobaciones SQL/HTTP simulado. El script 13 se aplicó localmente con
 la cola vacía y sin iniciar un proceso. Los mensajes con resultado incierto no
 se reenvían automáticamente. La aceptación del proveedor no se confunde con
-entrega al teléfono. Esta etapa sigue sin transporte real ni programador activo.
+entrega al teléfono. La cola sigue sin un transporte real conectado ni programador activo.
+
+El 20/12/2026 la plantilla propia `barberup_recordatorio_turno_v1` ya figuraba
+activa en Meta. La dueña completó una prueba manual desde C# con seis datos
+ficticios y confirmó que recibió el mensaje en su WhatsApp. Ese ensayo no consultó
+reservas ni procesó la cola SQL; no acredita el envío automático de 24 horas,
+el alta de emisores de otros locales ni estados de entrega por webhook.
 
 La recuperación local se verificó el 15/12/2026 con 43 comprobaciones HTTP/SQL en
 `Pruebas/RecuperacionHttp`, 43 regresiones de TotalManager y 114 pruebas habituales
@@ -237,7 +278,9 @@ de la API. La dueña completó la configuración privada del SMTP local y confir
 la recepción real del enlace, el cambio de contraseña y el nuevo ingreso.
 Los recordatorios están implementados localmente y cuentan con 42 comprobaciones
 SQL de aislamiento, fechas, cancelación, reprogramación, concurrencia y reintentos.
-Falta la prueba manual de un recordatorio y preparar los procesadores en producción.
+Falta la prueba manual de un recordatorio por correo y preparar los procesadores
+en producción. WhatsApp tiene una entrega manual confirmada desde la consola;
+su recorrido automático desde una reserva todavía está pendiente.
 
 - Completar los recorridos restantes del personal (por ejemplo, el alta de clientes
   desde Administración) y revisar cachés, sesiones, exportaciones y mensajes de error

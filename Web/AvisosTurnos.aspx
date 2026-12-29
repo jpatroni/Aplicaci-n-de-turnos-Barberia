@@ -12,11 +12,17 @@
             <asp:HiddenField ID="hfTokenAvisos" runat="server" />
             <asp:Label ID="lblMensajeAvisos" runat="server" CssClass="reservar-mensaje" role="status" />
             <p class="avisos-estado"><asp:Label ID="lblEstadoAvisos" runat="server" /></p>
-            <div class="reservar-campo">
-                <asp:Label runat="server" AssociatedControlID="txtWhatsApp" Text="Tu número de WhatsApp" />
-                <asp:TextBox ID="txtWhatsApp" runat="server" CssClass="form-control" TextMode="Phone" MaxLength="40" autocomplete="tel" aria-describedby="ayudaWhatsApp" />
-                <small id="ayudaWhatsApp" class="reservar-ayuda">Incluí el código de país. Por ejemplo: +54 11 0000 0000. Usá el número donde querés recibir los avisos.</small>
+            <div class="avisos-telefono">
+            <div class="reservar-campo avisos-pais">
+                <asp:Label runat="server" AssociatedControlID="ddlPaisWhatsApp" Text="País / región" />
+                <asp:DropDownList ID="ddlPaisWhatsApp" runat="server" CssClass="form-control" autocomplete="tel-country-code" aria-describedby="ayudaWhatsApp" />
             </div>
+            <div class="reservar-campo avisos-numero">
+                <asp:Label runat="server" AssociatedControlID="txtWhatsApp" Text="Tu número de WhatsApp" />
+                <asp:TextBox ID="txtWhatsApp" runat="server" CssClass="form-control" TextMode="Phone" MaxLength="40" autocomplete="tel-national" inputmode="tel" placeholder="Código de área y número" aria-describedby="ayudaWhatsApp" />
+            </div>
+            </div>
+            <p id="ayudaWhatsApp" class="reservar-ayuda avisos-ayuda">El prefijo del país ya está elegido arriba. Para Argentina, escribí el código de área y el número sin el 0 inicial ni el 15. Ejemplo: 1100000000.</p>
             <div class="avisos-permiso">
                 <asp:CheckBox ID="chkPermitirWhatsApp" runat="server" />
             </div>

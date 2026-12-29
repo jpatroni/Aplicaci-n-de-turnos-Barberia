@@ -26,6 +26,7 @@ namespace Aplicación_de_turnos_Barberia
                 bool cambio = servicio.Restablecer(referencia, hfToken.Value,
                     Contrasenas.GenerarHash(txtClave.Text), DateTime.UtcNow);
                 if (!cambio) { MostrarInvalido(); return; }
+                EnvioInmediato.Iniciar();
                 Session.Clear(); Session.Abandon();
                 hfToken.Value = ""; pnlClave.Visible = false;
                 lblMensaje.Text = "Tu contraseña ya está actualizada. Volvé a ingresar con la nueva contraseña.";

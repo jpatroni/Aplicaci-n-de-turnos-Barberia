@@ -12,6 +12,10 @@ namespace Dominio
         public string Nombre { get; set; } = string.Empty;
         public string Slug { get; set; } = string.Empty;
         public bool Activo { get; set; } = true;
+        public string Telefono { get; set; } = string.Empty;
+        public string WhatsApp { get; set; } = string.Empty;
+        public string Instagram { get; set; } = string.Empty;
+        public HorarioAtencionBarberia Horario { get; set; } = HorarioAtencionBarberia.Predeterminado;
 
 
 

@@ -87,6 +87,24 @@ CommandArgument='<%# Eval("Id") %>'
     </ItemTemplate>
 </asp:TemplateField>
 
+           <asp:TemplateField HeaderText="Asistencia">
+    <ItemTemplate>
+        <asp:LinkButton ID="btnAtendido" runat="server"
+            Text="Atendido"
+            CssClass="me-3"
+            CausesValidation="false"
+            CommandName="MarcarAtendido"
+            CommandArgument='<%# Eval("Id") %>'
+            Visible='<%# Eval("PuedeMarcarAtendido") %>' />
+        <asp:LinkButton ID="btnNoAsistio" runat="server"
+            Text="No asistió"
+            CausesValidation="false"
+            CommandName="MarcarNoAsistio"
+            CommandArgument='<%# Eval("Id") %>'
+            Visible='<%# Eval("PuedeMarcarNoAsistio") %>' />
+    </ItemTemplate>
+</asp:TemplateField>
+
        </Columns>
 
 

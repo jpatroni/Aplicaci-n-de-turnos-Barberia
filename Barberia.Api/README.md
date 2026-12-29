@@ -2,6 +2,8 @@
 
 API ASP.NET Core sobre .NET 10. Usa la base SQL Server `BarberiaDB` del proyecto.
 
+El login comparte con la Web el [control persistente de intentos](../Herramientas/Seguridad/README.md#límite-de-intentos-de-ingreso): 10 por correo/15 minutos y 100 por origen/5 minutos. Responde 429 y `Retry-After` al agotar el cupo, y 503 si no puede aplicar el control SQL. Requiere la migración 15 antes de desplegar. Nunca se toma la dirección de origen desde un campo del formulario o un encabezado arbitrario del cliente.
+
 ## Para qué se documenta
 
 La documentación es el contrato de uso de la API: explica qué dirección llamar, qué datos enviar, qué permisos hacen falta y cómo interpretar las respuestas. Ayuda a quien construya una pantalla web o móvil, a los compañeros que mantengan el código y a quienes revisen el proyecto en el portafolio.

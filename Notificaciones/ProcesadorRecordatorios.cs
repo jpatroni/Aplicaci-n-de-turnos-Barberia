@@ -21,12 +21,16 @@ namespace Notificaciones
             this.datos=datos??new RecordatorioTurnoDatos();this.reloj=reloj??(()=>DateTime.UtcNow);
         }
 
-        public int Procesar(int maximo=5)
+        public int Procesar(int maximo=5) => Procesar(maximo, null);
+
+        public int Procesar(int maximo, Func<bool>? continuar)
         {
             if(maximo<1 || maximo>20)throw new ArgumentOutOfRangeException(nameof(maximo));
+            if(continuar!=null && !continuar())return 0;
             datos.Preparar(reloj());int enviados=0;
             for(int i=0;i<maximo;i++)
             {
+                if(continuar!=null && !continuar())break;
                 var tomado=datos.Tomar(reloj());if(tomado==null)break;
                 var vigente=datos.LeerVigente(tomado,reloj());
                 if(vigente==null){datos.Completar(tomado,2,reloj(),"TurnoNoVigente");continue;}

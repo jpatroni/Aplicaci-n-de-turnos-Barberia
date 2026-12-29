@@ -18,7 +18,7 @@ using Datos;
 using Dominio;
 using Aplicación_de_turnos_Barberia.Seguridad;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly string marca = Guid.NewGuid().ToString("N").Substring(0, 12);
     private static readonly string nombreDb = "BarberUP_TM_Test_" + marca;
@@ -54,7 +54,10 @@ internal static class Program
             IniciarServidor();
             ProbarHttp().GetAwaiter().GetResult();
             ProbarTransaccionYPermisos();
+            ProbarConfiguracionLocales().GetAwaiter().GetResult();
+            ProbarAsistencia().GetAwaiter().GetResult();
             ProbarRevocacion().GetAwaiter().GetResult();
+            ProbarEntradaGeneral().GetAwaiter().GetResult();
             completo = true;
             Console.WriteLine("Comprobaciones=" + pruebas.Count);
             Console.WriteLine("Resultado=Correcto");
@@ -93,7 +96,7 @@ internal static class Program
                 }
             }
             string informe = new JavaScriptSerializer().Serialize(new { Resultado = completo ? "Correcto" : "Fallido", Comprobaciones = pruebas, BaseTemporalEliminada = eliminada, ServidorTemporalDetenido = true, ArchivosTemporalesEliminados = archivos.Count });
-            File.WriteAllText(Path.Combine(repositorio, "Pruebas", "TotalManagerHttp", "resultado-2026-12-15.json"), informe, Encoding.UTF8);
+            File.WriteAllText(Path.Combine(repositorio, "Pruebas", "TotalManagerHttp", "resultado-configuracion-locales.json"), informe, Encoding.UTF8);
             Console.WriteLine("Entorno temporal eliminado=" + eliminada);
         }
     }
@@ -123,7 +126,7 @@ internal static class Program
             conexion.Open();
             string esquema = File.ReadAllText(Path.Combine(repositorio, "Pruebas", "RegistroHttp", "Esquema.sql")).Replace("BarberUP_HTTP_Test_", "BarberUP_TM_Test_");
             using (var comando = new SqlCommand(esquema, conexion)) { comando.Parameters.AddWithValue("@Marca", marca); comando.ExecuteNonQuery(); }
-            foreach (string archivo in new[] { "07_Local_TurnosPorBarberia.sql", "08_Local_CuentasYClientesPorBarberia.sql", "09_Local_EnlacesDeRegistro.sql" })
+            foreach (string archivo in new[] { "07_Local_TurnosPorBarberia.sql", "08_Local_CuentasYClientesPorBarberia.sql", "09_Local_EnlacesDeRegistro.sql", "14_Local_ConfiguracionBarberias.sql", "14_Local_ConfiguracionBarberias.sql" })
                 Ejecutar(conexion, File.ReadAllText(Path.Combine(repositorio, "BaseDeDatos", archivo)).Replace("N'BarberiaDB'", "N'" + nombreDb + "'"));
         }
     }
@@ -203,6 +206,7 @@ internal static class Program
             Verificar(inicio != null && inicio.Codigo == 200 && inicio.Ruta.EndsWith("/Ingresar.aspx"), "TotalManager exige iniciar sesión");
             var panel = await Login(manager, emailManager);
             Verificar(panel.Codigo == 200 && panel.Ruta == "/TotalManager.aspx" && panel.SinCache, "El login global abre TotalManager sin caché");
+            Verificar((await Get(manager, "/")).Ruta == "/TotalManager.aspx", "TotalManager vuelve a su panel desde la entrada general");
             Verificar(!panel.Html.Contains(hash) && !panel.Html.Contains(clave), "La página no expone claves ni hashes");
             var invalida = Alta(panel, "Enlace INVÁLIDO", adminA, recepcionA);
             var rechazo = await Post(manager, "/TotalManager.aspx", invalida);
@@ -253,6 +257,21 @@ internal static class Program
             Verificar((await Get(anonimo, "/b/norte-" + marca)).Codigo == 404 && (await Get(administradorB, "/Administracion.aspx")).Codigo == 200, "La pausa bloquea el enlace propio y conserva el otro local");
             await CambiarEstado(manager, "norte-" + marca);
             Verificar((await Login(administradorA, adminA)).Ruta.EndsWith("/Administracion.aspx"), "La reactivación permite ingresar nuevamente");
+        }
+    }
+
+    private static async Task ProbarEntradaGeneral()
+    {
+        Escalar("UPDATE dbo.Barberias SET Activo=CASE WHEN Id IN(" + localA + "," + localB + ") THEN 1 ELSE 0 END");
+        using (var visita = Cliente())
+            Verificar((await Get(visita, "/")).Ruta == "/Ingresar.aspx", "Con dos locales activos, la entrada general no elige uno");
+        Escalar("UPDATE dbo.Barberias SET Activo=0 WHERE Id=" + localB);
+        using (var visita = Cliente())
+        {
+            var pagina = await Get(visita, "/");
+            Verificar(pagina.Codigo == 200 && pagina.Ruta == "/b/norte-" + marca, "Con un solo local activo, la entrada general abre su inicio");
+            Verificar((await Get(visita, "/Ingresar.aspx")).Ruta == "/Ingresar.aspx"
+                && (await Get(visita, "/MiCuenta.aspx")).Ruta == "/Ingresar.aspx", "El ingreso general sigue disponible con un solo local");
         }
     }
 

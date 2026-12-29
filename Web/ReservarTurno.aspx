@@ -64,7 +64,7 @@
                 <asp:RequiredFieldValidator runat="server" ControlToValidate="txtFecha"
                     ValidationGroup="Reserva" Display="Dynamic"
                     ErrorMessage="Ingresá una fecha." CssClass="reservar-error" />
-                <small class="reservar-ayuda">Martes a sábado, de 09:00 a 21:00. Turnos cada media hora.</small>
+                <small class="reservar-ayuda"><%= Server.HtmlEncode(BarberiaActual.Horario.Descripcion) %>. Turnos cada media hora.</small>
             </div>
 
             <div class="reservar-campo">

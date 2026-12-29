@@ -28,6 +28,10 @@
     --bs-link-color: var(--dorado-claro);
     --bs-link-hover-color: var(--dorado);
 }
+.marca-identidad { display: flex; flex-direction: column; min-width: 0; }
+.navbar-brand .marca-local { color: var(--texto-secundario); font-size: 12px; font-weight: 600; line-height: 1.4; max-width: 230px; white-space: normal; overflow-wrap: anywhere; }
+.inicio-bienvenida h1 { overflow-wrap: anywhere; }
+.inicio-ayuda a { color: var(--dorado-claro); font-weight: 700; }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding-top: 106px; }
 body {

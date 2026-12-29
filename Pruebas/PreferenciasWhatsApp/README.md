@@ -33,7 +33,7 @@ eventos y token de formulario. Se verifican identidad tomada de la sesión,
 IDs manipulados, otra persona de la misma barbería, otra barbería, personal,
 acceso anónimo, caché, validación del servidor, retirada y sesión revocada.
 
-El resultado se guarda en `resultado-2026-12-19.json`, sin contraseñas, cookies,
+El resultado actual se guarda en `resultado-selector-pais.json`, sin contraseñas, cookies,
 ViewState, tokens ni teléfonos reales. Este ensayo registra autorización;
 no verifica la posesión del número, una entrega de WhatsApp ni la aprobación
 de plantillas. Los envíos automáticos siguen pendientes.
@@ -42,3 +42,25 @@ El 19/12/2026 pasaron 44 comprobaciones. La base temporal se eliminó, el IIS
 temporal se detuvo y no se enviaron mensajes. La migración 12 también se aplicó
 en la base local habitual: la tabla empezó con cero preferencias, sin otorgar
 autorizaciones a clientes existentes. El hosting no se modificó.
+
+## Selector de país y número nacional
+
+El formulario incluye un selector nativo de país/región y un campo de número
+nacional. Argentina (+54) comienza seleccionada. Los prefijos compartidos se
+agrupan y el servidor valida el prefijo contra el catálogo local.
+
+La base conserva el formato internacional de dígitos que ya usaba. Al abrir el
+formulario se separa ese número en prefijo y parte nacional, sin modificarlo.
+Guardar vuelve a unir las partes; retirar el permiso no requiere un número válido.
+No se ejecutan migraciones ni se cambian preferencias existentes automáticamente.
+
+La batería agrega casos de Argentina sin 0, prefijos repetidos, conservación del
+9 explícito, cero significativo de Italia, prefijos de tres dígitos y países que
+comparten +1. Por HTTP comprueba país seleccionado, recuperación del número,
+guardado de Uruguay, manipulación del selector y aislamiento entre dos barberías.
+El informe histórico `resultado-2026-12-19.json` conserva las 44 comprobaciones
+anteriores; el informe nuevo corresponde al formulario con selector.
+
+Validación del selector: 66 comprobaciones SQL/HTTP correctas. La base temporal
+se eliminó y solo se detuvo el IIS del ensayo; no se enviaron mensajes ni se
+modificaron las preferencias o reservas de la base habitual.

@@ -1,6 +1,6 @@
 # Correos de BarberUP: diseño y estado
 
-Actualizado el 15 de diciembre de 2026.
+Actualizado el 20 de diciembre de 2026.
 
 Remitente elegido por la dueña: `barberup.consultas@barberup.online`, en Hostinger.
 La recuperación, la cola persistente y el cliente SMTP están implementados localmente.
@@ -94,6 +94,13 @@ su procesador por barbería. Se verificaron 47 comprobaciones con SQL real y
 emisores simulados, incluido procesar el mismo turno por correo después de
 WhatsApp sin consumir el pendiente del otro canal. No se conectó un transporte
 real ni se activó un programador. Ver `Herramientas/WhatsApp/PLANTILLA_RecordatorioTurno.md`.
+
+El 20/12/2026 la plantilla propia de WhatsApp pasó a activa y la dueña confirmó
+la recepción de un mensaje manual desde la consola C#, con seis datos ficticios
+y el idioma `es_AR`. Ese ensayo no consultó una reserva ni procesó la cola SQL.
+La programación automática de WhatsApp y su despliegue siguen pendientes; el
+canal de correo conserva su cola independiente y requiere su propia prueba manual
+de recordatorio.
 
 Implementados localmente el 15/12/2026. La migración
 `11_Local_RecordatoriosTurnos.sql` ya se aplicó en `BarberiaDB`, sin cambiar las

@@ -44,6 +44,7 @@ namespace Aplicación_de_turnos_Barberia
                 throw new HttpException(404, "Para crear tu cuenta, abrí el enlace de registro de tu barbería.");
 
             NavegacionBarberia.Establecer(this, _barberiaRegistro);
+            NavegacionBarberia.RecordarEnlace(this, _barberiaRegistro);
 
             // Una sesion anonima vacia puede cambiar de identificador entre GET y POST.
             // Persistir el token conserva la sesion y vincula el formulario con su local.

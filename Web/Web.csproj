@@ -1,4 +1,4 @@
-<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -72,6 +72,14 @@
     <Content Include="Imagenes\barberup-intro-poster.jpg" />
     <Content Include="Media\barberup-intro.mp4" />
     <Content Include="Scripts\barberup.js" />
+    <Content Include="Aplicacion.ashx" />
+    <Compile Include="Aplicacion.ashx.cs">
+      <DependentUpon>Aplicacion.ashx</DependentUpon>
+    </Compile>
+    <Content Include="Content\instalar-app.css" />
+    <Content Include="Scripts\instalar-app.js" />
+    <Content Include="Imagenes\app-192.png" />
+    <Content Include="Imagenes\app-180.png" />
     <Content Include="AgendaRecepcion.aspx" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
@@ -219,6 +227,7 @@
       <DependentUpon>ReservarTurno.aspx</DependentUpon>
     </Compile>
     <Compile Include="Seguridad\Contrasenas.cs" />
+    <Compile Include="Seguridad\EnvioInmediato.cs" />
     <Compile Include="Seguridad\NavegacionBarberia.cs" />
     <Compile Include="Seguridad\PaginaBarberia.cs">
       <SubType>ASPXCodeBehind</SubType>
@@ -361,5 +370,45 @@
     <ProjectReference Include="..\Notificaciones\Notificaciones.csproj">
       <Name>Notificaciones</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="ConfiguracionBarberia.aspx" />
+    <Content Include="ProcesarAvisos.ashx" />
+    <Compile Include="ProcesarAvisos.ashx.cs">
+      <DependentUpon>ProcesarAvisos.ashx</DependentUpon>
+    </Compile>
+    <Content Include="ConfigurarLocal.aspx" />
+    <Content Include="Controles\ConfiguracionLocal.ascx" />
+    <Content Include="Content\configuracion-local.css" />
+    <Compile Include="ConfiguracionBarberia.aspx.cs">
+      <DependentUpon>ConfiguracionBarberia.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ConfiguracionBarberia.aspx.designer.cs">
+      <DependentUpon>ConfiguracionBarberia.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ConfigurarLocal.aspx.cs">
+      <DependentUpon>ConfigurarLocal.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ConfigurarLocal.aspx.designer.cs">
+      <DependentUpon>ConfigurarLocal.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Controles\ConfiguracionLocal.ascx.cs">
+      <DependentUpon>ConfiguracionLocal.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Controles\ConfiguracionLocal.ascx.designer.cs">
+      <DependentUpon>ConfiguracionLocal.ascx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Web Forms no copia automaticamente estos activos runtime del proyecto SDK. -->
+    <Reference Include="Microsoft.Bcl.Cryptography">
+      <HintPath>..\Notificaciones\bin\$(Configuration)\net48\Microsoft.Bcl.Cryptography.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Formats.Asn1">
+      <HintPath>..\Notificaciones\bin\$(Configuration)\net48\System.Formats.Asn1.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -1,0 +1,4 @@
+﻿<%@ Page Title="Configurar local · TotalManager" Language="C#" AutoEventWireup="true" CodeBehind="ConfigurarLocal.aspx.cs" Inherits="Aplicación_de_turnos_Barberia.ConfigurarLocal" %>
+<%@ Register Src="~/Controles/ConfiguracionLocal.ascx" TagPrefix="local" TagName="Configuracion" %>
+<!DOCTYPE html><html lang="es"><head runat="server"><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Configurar local · TotalManager</title><link href="<%= ResolveUrl("~/Content/estilos.css") %>" rel="stylesheet" /><link href="<%= ResolveUrl("~/Content/configuracion-local.css") %>" rel="stylesheet" /></head>
+<body><form runat="server"><main class="container local-pagina"><a class="local-volver" href="<%= ResolveUrl("~/TotalManager.aspx") %>">Volver a TotalManager</a><local:Configuracion ID="formularioLocal" runat="server" /></main></form></body></html>

@@ -20,14 +20,16 @@ namespace Datos
             if (duracionMinutos <= 0)
                 throw new ArgumentException("La duración debe ser mayor a cero.");
 
-            DateTime apertura = fecha.Date.AddHours(9);
-            DateTime cierre = fecha.Date.AddHours(21);
+            var horario = new BarberiaDatos().BuscarActivaPorId(barberiaId)?.Horario;
+            if (horario == null) return disponibles;
+            DateTime apertura = fecha.Date.Add(horario.Apertura);
+            DateTime cierre = fecha.Date.Add(horario.Cierre);
 
 
             // Comprueba si el servicio puede entrar en la jornada de ese día.
             DateTime primerFin = apertura.AddMinutes(duracionMinutos);
 
-            if (!EsHorarioValido(apertura, primerFin, duracionMinutos))
+            if (!EsHorarioValido(apertura, primerFin, duracionMinutos, horario))
             {
                 return disponibles;
             }
@@ -44,7 +46,7 @@ namespace Datos
             WHERE t.BarberiaId = @BarberiaId AND t.BarberoId = @BarberoId
               AND t.FechaHora >= @Inicio
               AND t.FechaHora < @Fin
-              AND t.Estado IN ('Confirmado')";
+              AND t.Estado IN ('Confirmado', 'Atendido')";
 
                 using (SqlCommand comando = new SqlCommand(consulta, conexion))
                 {
@@ -137,7 +139,7 @@ namespace Datos
                             conexion, transaccion, servicioId, barberiaId);
                         DateTime fin = fechaHora.AddMinutes(duracion);
 
-                        if (!EsHorarioValido(fechaHora, fin, duracion)
+                        if (!EsHorarioValido(fechaHora, fin, duracion, LeerHorario(conexion, transaccion, barberiaId))
                             || ExisteSuperposicion(conexion, transaccion,
                                 0, barberoId, fechaHora, fin, barberiaId))
                         {
@@ -418,6 +420,37 @@ namespace Datos
 
 
 
+        // Registra si el cliente vino. El local lo indica la sesión del personal, nunca el formulario.
+        // La condición de estado y hora se comprueba en SQL, en la misma operación que guarda.
+        public bool RegistrarAsistencia(int turnoId, EstadoTurno asistencia, int barberiaId)
+        {
+            if (turnoId <= 0 || barberiaId <= 0 || !ReglasTurno.EsAsistencia(asistencia))
+                return false;
+
+            const string sql = @"
+                UPDATE dbo.Turnos
+                SET Estado = @Asistencia
+                WHERE Id = @TurnoId
+                  AND BarberiaId = @BarberiaId
+                  AND Estado IN ('Confirmado', 'Atendido', 'NoAsistio')
+                  AND FechaHora <= @Ahora
+                  AND EXISTS (
+                      SELECT 1 FROM dbo.Barberias
+                      WHERE Id = @BarberiaId AND Activo = 1
+                  );";
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@Asistencia", SqlDbType.NVarChar, 20).Value = asistencia.ToString();
+                comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
+                comando.Parameters.Add("@Ahora", SqlDbType.DateTime2).Value = HorarioTurnos.Ahora;
+                conexion.Open();
+                return comando.ExecuteNonQuery() == 1;
+            }
+        }
+
         // la busqueda de los datos necesarios para reprogramar una reserva.
         private bool BuscarTurnoParaReprogramar(
             SqlConnection conexion,
@@ -464,9 +497,18 @@ namespace Datos
 
         // duraciones y eso
         private bool EsHorarioValido(
-            DateTime inicio, DateTime fin, int duracion)
+            DateTime inicio, DateTime fin, int duracion, HorarioAtencionBarberia horario)
         {
-            return ReglasTurno.EsHorarioValido(inicio, fin, duracion);
+            return horario != null && ReglasTurno.EsHorarioValido(inicio, fin, duracion, horario);
+        }
+
+        private HorarioAtencionBarberia LeerHorario(SqlConnection conexion, SqlTransaction tx, int barberiaId)
+        {
+            using (var q = new SqlCommand(BarberiaDatos.ConsultaPublica + " WHERE b.Id=@Local AND b.Activo=1;", conexion, tx))
+            {
+                q.Parameters.Add("@Local", SqlDbType.Int).Value=barberiaId;
+                using (var lector=q.ExecuteReader()) return lector.Read() ? BarberiaDatos.LeerBarberia(lector).Horario : null;
+            }
         }
 
 
@@ -489,7 +531,7 @@ namespace Datos
         WHERE t.BarberiaId = @BarberiaId
           AND t.BarberoId = @BarberoId
           AND t.Id <> @TurnoId
-          AND t.Estado = 'Confirmado'
+          AND t.Estado IN ('Confirmado', 'Atendido')
           AND t.FechaHora < @Fin
           AND DATEADD(MINUTE, s.DuracionMinutos, t.FechaHora) > @Inicio;";
 
@@ -572,7 +614,7 @@ namespace Datos
 
 
                         DateTime fin = nuevaFechaHora.AddMinutes(duracion);
-                        if (!EsHorarioValido(nuevaFechaHora, fin, duracion))
+                        if (!EsHorarioValido(nuevaFechaHora, fin, duracion, LeerHorario(conexion, transaccion, barberiaId)))
                         {
                             transaccion.Rollback();
                             return false;

@@ -1,0 +1,4 @@
+# Dos parámetros sessionKey protegidos de IIS Express en una revisión antigua.
+# Clasificación y alcance: Herramientas/Seguridad/README.md. No excluye el archivo.
+13f061fbad9b2b1148e8baede04463b3686b663d:.vs/Barbería.slnx/config/applicationhost.config:generic-api-key:126
+13f061fbad9b2b1148e8baede04463b3686b663d:.vs/Barbería.slnx/config/applicationhost.config:generic-api-key:127
