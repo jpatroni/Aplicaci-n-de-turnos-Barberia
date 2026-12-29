@@ -10,6 +10,18 @@ namespace Dominio
             return turno.Estado == EstadoTurno.Confirmado && turno.FechaHora > ahora;
         }
 
+        public static bool EsAsistencia(EstadoTurno estado)
+        {
+            return estado == EstadoTurno.Atendido || estado == EstadoTurno.NoAsistio;
+        }
+
+        // Desde la hora del turno. Un registro equivocado se puede corregir; una cancelación no se modifica.
+        public static bool PuedeRegistrarAsistencia(Turno turno, DateTime ahora)
+        {
+            return turno.FechaHora <= ahora
+                && (turno.Estado == EstadoTurno.Confirmado || EsAsistencia(turno.Estado));
+        }
+
         public static bool EsDiaDeAtencion(DateTime fecha)
         {
             return HorarioAtencionBarberia.Predeterminado.Atiende(fecha);

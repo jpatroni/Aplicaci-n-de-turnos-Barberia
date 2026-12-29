@@ -143,8 +143,10 @@ namespace Aplicación_de_turnos_Barberia
         protected void dgvTurnos_RowCommand(
         object sender, GridViewCommandEventArgs e)
         {
-            // Solo atiende la acción de cancelar una reserva.
-            if (e.CommandName != "CancelarReserva")
+            // Las demás acciones de la grilla, como Select, tienen su propio evento.
+            if (e.CommandName != "CancelarReserva"
+                && e.CommandName != "MarcarAtendido"
+                && e.CommandName != "MarcarNoAsistio")
             {
                 return;
             }
@@ -157,7 +159,38 @@ namespace Aplicación_de_turnos_Barberia
                 return;
             }
 
-            CancelarReserva(turnoId);
+            if (e.CommandName == "CancelarReserva")
+                CancelarReserva(turnoId);
+            else
+                RegistrarAsistencia(turnoId, e.CommandName == "MarcarAtendido"
+                    ? EstadoTurno.Atendido : EstadoTurno.NoAsistio);
+        }
+
+        // Guarda si el cliente vino y vuelve a mostrar la agenda con el estado actualizado.
+        private void RegistrarAsistencia(int turnoId, EstadoTurno asistencia)
+        {
+            try
+            {
+                bool guardado = new TurnoDatos().RegistrarAsistencia(turnoId, asistencia, BarberiaId);
+                CerrarEdicion();
+                MostrarAgenda(txtBuscarTurno.Text);
+
+                // Si la agenda no pudo recargarse, conserva ese aviso.
+                if (!string.IsNullOrEmpty(lblMensajeAgenda.Text)) return;
+                lblMensajeAgenda.Text = guardado
+                    ? "El turno quedó registrado como: " + NombreEstado(asistencia) + "."
+                    : "No se pudo registrar la asistencia. El turno puede estar cancelado o no haber empezado.";
+            }
+            catch (SqlException)
+            {
+                lblMensajeAgenda.Text =
+                    "Ocurrió un error al registrar la asistencia. Volvé a consultar la agenda para verificar el estado.";
+            }
+        }
+
+        private static string NombreEstado(EstadoTurno estado)
+        {
+            return estado == EstadoTurno.NoAsistio ? "No asistió" : estado.ToString();
         }
 
 
@@ -312,6 +345,7 @@ namespace Aplicación_de_turnos_Barberia
         private void CargarTurnos(string texto = "")
         {
             DateTime fecha = calAgenda.SelectedDate;
+            DateTime ahora = HorarioTurnos.Ahora;
             TurnoDatos datos = new TurnoDatos();
             List<Turno> turnos = datos.ListarTurnosPorFecha(fecha, BarberiaId);
 
@@ -327,9 +361,12 @@ namespace Aplicación_de_turnos_Barberia
                 Cliente = turno.Cliente.Nombre + " " + turno.Cliente.Apellido,
                 Barbero = turno.Barbero.Nombre + " " + turno.Barbero.Apellido,
                 Servicio  = turno.Servicio.Nombre,
-                    Estado = turno.Estado.ToString(),
-                    PuedeModificar = turno.Estado == EstadoTurno.Confirmado
-    && turno.FechaHora > HorarioTurnos.Ahora
+                    Estado = NombreEstado(turno.Estado),
+                    PuedeModificar = ReglasTurno.EsProximo(turno, ahora),
+                    PuedeMarcarAtendido = ReglasTurno.PuedeRegistrarAsistencia(turno, ahora)
+                        && turno.Estado != EstadoTurno.Atendido,
+                    PuedeMarcarNoAsistio = ReglasTurno.PuedeRegistrarAsistencia(turno, ahora)
+                        && turno.Estado != EstadoTurno.NoAsistio
 
 
                 }).ToList();

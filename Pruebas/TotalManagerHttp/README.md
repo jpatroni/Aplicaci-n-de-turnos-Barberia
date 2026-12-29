@@ -66,3 +66,11 @@ La disponibilidad, la reserva y la reprogramación respetan la configuración de
 días y horas de cada local. Cambiar el horario conserva las reservas confirmadas.
 La prueba utiliza datos ficticios, elimina su base, servidor y foto temporales y
 no envía correos ni mensajes de WhatsApp.
+
+## Asistencia
+
+`Asistencia.cs` marca turnos como Atendido o No asistió desde la agenda, corrige un
+registro y comprueba el contador de visitas de Mi cuenta. También verifica que no se
+puedan marcar turnos futuros, cancelados o de otra barbería, y que un turno atendido
+siga ocupando su horario. Agrega a la base temporal la restricción `CK_Turnos_Estado`
+del hosting para confirmar que no hace falta cambiarla.

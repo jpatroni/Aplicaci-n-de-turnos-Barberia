@@ -46,7 +46,7 @@ namespace Datos
             WHERE t.BarberiaId = @BarberiaId AND t.BarberoId = @BarberoId
               AND t.FechaHora >= @Inicio
               AND t.FechaHora < @Fin
-              AND t.Estado IN ('Confirmado')";
+              AND t.Estado IN ('Confirmado', 'Atendido')";
 
                 using (SqlCommand comando = new SqlCommand(consulta, conexion))
                 {
@@ -420,6 +420,37 @@ namespace Datos
 
 
 
+        // Registra si el cliente vino. El local lo indica la sesión del personal, nunca el formulario.
+        // La condición de estado y hora se comprueba en SQL, en la misma operación que guarda.
+        public bool RegistrarAsistencia(int turnoId, EstadoTurno asistencia, int barberiaId)
+        {
+            if (turnoId <= 0 || barberiaId <= 0 || !ReglasTurno.EsAsistencia(asistencia))
+                return false;
+
+            const string sql = @"
+                UPDATE dbo.Turnos
+                SET Estado = @Asistencia
+                WHERE Id = @TurnoId
+                  AND BarberiaId = @BarberiaId
+                  AND Estado IN ('Confirmado', 'Atendido', 'NoAsistio')
+                  AND FechaHora <= @Ahora
+                  AND EXISTS (
+                      SELECT 1 FROM dbo.Barberias
+                      WHERE Id = @BarberiaId AND Activo = 1
+                  );";
+
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                comando.Parameters.Add("@Asistencia", SqlDbType.NVarChar, 20).Value = asistencia.ToString();
+                comando.Parameters.Add("@TurnoId", SqlDbType.Int).Value = turnoId;
+                comando.Parameters.Add("@BarberiaId", SqlDbType.Int).Value = barberiaId;
+                comando.Parameters.Add("@Ahora", SqlDbType.DateTime2).Value = HorarioTurnos.Ahora;
+                conexion.Open();
+                return comando.ExecuteNonQuery() == 1;
+            }
+        }
+
         // la busqueda de los datos necesarios para reprogramar una reserva.
         private bool BuscarTurnoParaReprogramar(
             SqlConnection conexion,
@@ -500,7 +531,7 @@ namespace Datos
         WHERE t.BarberiaId = @BarberiaId
           AND t.BarberoId = @BarberoId
           AND t.Id <> @TurnoId
-          AND t.Estado = 'Confirmado'
+          AND t.Estado IN ('Confirmado', 'Atendido')
           AND t.FechaHora < @Fin
           AND DATEADD(MINUTE, s.DuracionMinutos, t.FechaHora) > @Inicio;";
 

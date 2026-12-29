@@ -55,6 +55,7 @@ internal static partial class Program
             ProbarHttp().GetAwaiter().GetResult();
             ProbarTransaccionYPermisos();
             ProbarConfiguracionLocales().GetAwaiter().GetResult();
+            ProbarAsistencia().GetAwaiter().GetResult();
             ProbarRevocacion().GetAwaiter().GetResult();
             ProbarEntradaGeneral().GetAwaiter().GetResult();
             completo = true;
