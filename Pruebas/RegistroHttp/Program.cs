@@ -162,10 +162,33 @@ sealed class PruebaRegistro(Uri origen, string marca)
         }
         foreach (var ruta in new[] { "/Default.aspx", "/Servicios.aspx" })
         {
-            var pagina = await Get(cliente, ruta);
+            using var sinEnlace = CrearCliente();
+            var pagina = await Get(sinEnlace, ruta);
             Verificar(pagina.Ruta.EndsWith("/Ingresar.aspx", StringComparison.OrdinalIgnoreCase)
                 && !pagina.Html.Contains($"API A {marca}") && !pagina.Html.Contains($"API B {marca}"),
                 "Una visita sin enlace ni cuenta no elige un local por defecto: " + ruta);
+        }
+        foreach (var (local, ajeno) in new[] { ("a", "b"), ("b", "a") })
+        {
+            using var visita = CrearCliente();
+            string inicio = $"/b/http-{local}-{marca}";
+            await Get(visita, inicio);
+            foreach (var (ruta, destino) in new[] { ("/", inicio), ("/Servicios.aspx", inicio + "/servicios") })
+            {
+                var pagina = await Get(visita, ruta);
+                Verificar(pagina.Codigo == 200 && pagina.Ruta == destino
+                    && !pagina.Html.Contains($"API {ajeno.ToUpperInvariant()} {marca}"),
+                    "Sin enlace, vuelve al ultimo local visitado: " + local + ruta);
+            }
+            Verificar((await Get(visita, "/MiCuenta.aspx")).Ruta.EndsWith("/Ingresar.aspx", StringComparison.OrdinalIgnoreCase),
+                "El ultimo local visitado no reemplaza el ingreso a una cuenta: " + local);
+        }
+        foreach (var slug in new[] { "no-existe", $"http-inactiva-{marca}", "../TotalManager.aspx" })
+        {
+            using var alterado = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = origen };
+            alterado.DefaultRequestHeaders.Add("Cookie", "BarberUP.UltimoEnlace=" + slug);
+            Verificar((await Get(alterado, "/")).Ruta.EndsWith("/Ingresar.aspx", StringComparison.OrdinalIgnoreCase),
+                "Un ultimo local alterado o pausado no se utiliza: " + slug);
         }
         foreach (var local in new[] { "no-existe", $"http-inactiva-{marca}" })
             foreach (var sufijo in new[] { "", "/servicios", "/ingresar" })

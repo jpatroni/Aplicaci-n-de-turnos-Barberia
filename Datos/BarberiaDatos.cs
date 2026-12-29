@@ -26,6 +26,20 @@ namespace Datos
             }
         }
 
+        // Con dos o mas locales activos devuelve null: nunca elige uno entre varios.
+        public Barberia BuscarUnicaActiva()
+        {
+            const string sql = ConsultaPublica + @" WHERE b.Activo=1 AND b.Slug IS NOT NULL
+                AND (SELECT COUNT(*) FROM dbo.Barberias WHERE Activo=1)=1;";
+            using (var conexion = ConexionDatos.CrearConexion())
+            using (var comando = new SqlCommand(sql, conexion))
+            {
+                conexion.Open();
+                using (var lector = comando.ExecuteReader())
+                    return lector.Read() ? LeerBarberia(lector) : null;
+            }
+        }
+
         // Solo devuelve datos publicos del local identificado por su enlace.
         public Barberia BuscarPublicaPorSlug(string slug)
         {

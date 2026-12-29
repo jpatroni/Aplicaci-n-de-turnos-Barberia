@@ -10,6 +10,7 @@ namespace Aplicación_de_turnos_Barberia
 {
     public partial class Servicios : PaginaBarberia
     {
+        protected override string RutaPublicaSinEnlace { get { return "ServiciosBarberia"; } }
 
 
         /// recorrido : Elegir servicio → evento del Repeater → SeleccionarServicio → Reserva

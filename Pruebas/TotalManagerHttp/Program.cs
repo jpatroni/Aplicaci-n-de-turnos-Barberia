@@ -56,6 +56,7 @@ internal static partial class Program
             ProbarTransaccionYPermisos();
             ProbarConfiguracionLocales().GetAwaiter().GetResult();
             ProbarRevocacion().GetAwaiter().GetResult();
+            ProbarEntradaGeneral().GetAwaiter().GetResult();
             completo = true;
             Console.WriteLine("Comprobaciones=" + pruebas.Count);
             Console.WriteLine("Resultado=Correcto");
@@ -204,6 +205,7 @@ internal static partial class Program
             Verificar(inicio != null && inicio.Codigo == 200 && inicio.Ruta.EndsWith("/Ingresar.aspx"), "TotalManager exige iniciar sesión");
             var panel = await Login(manager, emailManager);
             Verificar(panel.Codigo == 200 && panel.Ruta == "/TotalManager.aspx" && panel.SinCache, "El login global abre TotalManager sin caché");
+            Verificar((await Get(manager, "/")).Ruta == "/TotalManager.aspx", "TotalManager vuelve a su panel desde la entrada general");
             Verificar(!panel.Html.Contains(hash) && !panel.Html.Contains(clave), "La página no expone claves ni hashes");
             var invalida = Alta(panel, "Enlace INVÁLIDO", adminA, recepcionA);
             var rechazo = await Post(manager, "/TotalManager.aspx", invalida);
@@ -254,6 +256,21 @@ internal static partial class Program
             Verificar((await Get(anonimo, "/b/norte-" + marca)).Codigo == 404 && (await Get(administradorB, "/Administracion.aspx")).Codigo == 200, "La pausa bloquea el enlace propio y conserva el otro local");
             await CambiarEstado(manager, "norte-" + marca);
             Verificar((await Login(administradorA, adminA)).Ruta.EndsWith("/Administracion.aspx"), "La reactivación permite ingresar nuevamente");
+        }
+    }
+
+    private static async Task ProbarEntradaGeneral()
+    {
+        Escalar("UPDATE dbo.Barberias SET Activo=CASE WHEN Id IN(" + localA + "," + localB + ") THEN 1 ELSE 0 END");
+        using (var visita = Cliente())
+            Verificar((await Get(visita, "/")).Ruta == "/Ingresar.aspx", "Con dos locales activos, la entrada general no elige uno");
+        Escalar("UPDATE dbo.Barberias SET Activo=0 WHERE Id=" + localB);
+        using (var visita = Cliente())
+        {
+            var pagina = await Get(visita, "/");
+            Verificar(pagina.Codigo == 200 && pagina.Ruta == "/b/norte-" + marca, "Con un solo local activo, la entrada general abre su inicio");
+            Verificar((await Get(visita, "/Ingresar.aspx")).Ruta == "/Ingresar.aspx"
+                && (await Get(visita, "/MiCuenta.aspx")).Ruta == "/Ingresar.aspx", "El ingreso general sigue disponible con un solo local");
         }
     }
 

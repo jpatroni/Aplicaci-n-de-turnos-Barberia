@@ -15,6 +15,20 @@ namespace Aplicación_de_turnos_Barberia
     {
         private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
 
+        protected override string RutaPublicaSinEnlace { get { return "InicioBarberia"; } }
+
+        protected override void OnPreInit(EventArgs e)
+        {
+            // TotalManager no pertenece a un local: desde el dominio vuelve a su panel.
+            if (RouteData.Values["barberia"] == null
+                && Session["PerfilUsuario"] is PerfilUsuario perfil && perfil == PerfilUsuario.TotalManager)
+            {
+                Response.Redirect("~/TotalManager.aspx");
+                return;
+            }
+            base.OnPreInit(e);
+        }
+
         protected string Saludo
         {
             get

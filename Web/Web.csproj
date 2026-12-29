@@ -227,6 +227,7 @@
       <DependentUpon>ReservarTurno.aspx</DependentUpon>
     </Compile>
     <Compile Include="Seguridad\Contrasenas.cs" />
+    <Compile Include="Seguridad\EnvioInmediato.cs" />
     <Compile Include="Seguridad\NavegacionBarberia.cs" />
     <Compile Include="Seguridad\PaginaBarberia.cs">
       <SubType>ASPXCodeBehind</SubType>

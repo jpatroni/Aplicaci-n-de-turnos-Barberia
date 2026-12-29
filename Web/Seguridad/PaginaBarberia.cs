@@ -15,6 +15,9 @@ namespace Aplicación_de_turnos_Barberia.Seguridad
         protected int BarberiaId { get { return BarberiaActual.Id; } }
         protected string NombreBarberia { get { return Server.HtmlEncode(BarberiaActual.Nombre); } }
 
+        // Solo las pantallas públicas indican una ruta: sin enlace, abren el último local visitado o el único activo.
+        protected virtual string RutaPublicaSinEnlace { get { return null; } }
+
         protected override void OnPreInit(EventArgs e)
         {
             try
@@ -25,7 +28,9 @@ namespace Aplicación_de_turnos_Barberia.Seguridad
                 {
                     if (cuenta == null && RouteData.Values["barberia"] == null)
                     {
-                        Response.Redirect("~/Ingresar.aspx");
+                        var local = RutaPublicaSinEnlace == null ? null : NavegacionBarberia.LocalSinEnlace(this);
+                        Response.Redirect(local == null ? "~/Ingresar.aspx"
+                            : GetRouteUrl(RutaPublicaSinEnlace, new { barberia = local.Slug }));
                         return;
                     }
                     throw new HttpException(404, "No se encontró una barbería disponible para este enlace.");
@@ -33,6 +38,7 @@ namespace Aplicación_de_turnos_Barberia.Seguridad
                 if (cuenta != null && cuenta.BarberiaId != BarberiaId)
                     throw new HttpException(403, "Tu cuenta no pertenece a la barbería de este enlace.");
 
+                NavegacionBarberia.RecordarEnlace(this, BarberiaActual);
                 string token = Session["TokenFormularioBarberia"] as string;
                 if (string.IsNullOrEmpty(token))
                 {

@@ -46,15 +46,15 @@ internal static class Program
             Variable("BARBERUP_DB_CONNECTION",cadena);
             foreach(var v in new Dictionary<string,string>{{"BARBERUP_MAIL_ENABLED","true"},{"BARBERUP_MAIL_FROM","noreply@example.test"},
                 {"BARBERUP_MAIL_HOST","smtp.example.test"},{"BARBERUP_MAIL_PORT","465"},{"BARBERUP_MAIL_PASSWORD","simulada"},
-                {"BARBERUP_PUBLIC_URL",origen+"/"},{"BARBERUP_RESET_KEY",Convert.ToBase64String(CriptografiaRecuperacion.Nonce())}}) Variable(v.Key,v.Value);
+                {"BARBERUP_PUBLIC_URL",origen+"/"},{"BARBERUP_MAIL_IMMEDIATE","false"},{"BARBERUP_RESET_KEY",Convert.ToBase64String(CriptografiaRecuperacion.Nonce())}}) Variable(v.Key,v.Value);
             config=ConfiguracionCorreo.Cargar(); Preparar(); managerId=new InicializacionTotalManager().CrearPrimero(manager,hash);
-            IniciarServidor(); FlujoHttp().GetAwaiter().GetResult(); CasosDatos();
+            IniciarServidor(); FlujoHttp().GetAwaiter().GetResult(); CasosDatos(); EnvioAlMomento().GetAwaiter().GetResult();
             completo=true; Console.WriteLine("Resultado=Correcto; comprobaciones="+comprobaciones.Count); return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex.GetType().Name+": "+ex.Message);return 1; }
         finally
         {
-            if(iis!=null) { if(!iis.HasExited){iis.StandardInput.WriteLine("q");if(!iis.WaitForExit(5000)){iis.Kill();iis.WaitForExit();}}iis.Dispose(); }
+            DetenerServidor();
             foreach(var v in anteriores) Environment.SetEnvironmentVariable(v.Key,v.Value);
             bool eliminada=false;
             if(creada)
@@ -85,6 +85,8 @@ internal static class Program
                 Ejecutar(c,File.ReadAllText(Path.Combine(repo,"BaseDeDatos",f)).Replace("N'BarberiaDB'","N'"+db+"'"));
         }
     }
+    private static void DetenerServidor()
+    { if(iis==null)return; if(!iis.HasExited){iis.StandardInput.WriteLine("q");if(!iis.WaitForExit(5000)){iis.Kill();iis.WaitForExit();}}iis.Dispose();iis=null; }
     private static void IniciarServidor()
     {
         var p=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"IIS Express","iisexpress.exe"),
@@ -173,6 +175,22 @@ internal static class Program
             Ok(nombre.Length>0&&accion.Codigo==200&&accion.Html.Contains("recibirá un enlace")&&Procesar()==1&&buzón.Mensajes.Last().Para==recepcionA,"El botón anidado de TotalManager envía la recuperación de la cuenta elegida");
             Ok((await Get(b,"/TotalManager.aspx")).Codigo==403,"El administrador local no obtiene el botón global");
         }
+    }
+    // smtp.example.test no existe: el intento fallido demuestra que la web no esperó al programador.
+    private static async Task EnvioAlMomento()
+    {
+        DetenerServidor();Environment.SetEnvironmentVariable("BARBERUP_MAIL_IMMEDIATE","true");IniciarServidor();
+        Sql("UPDATE r SET CreadaUtc=DATEADD(HOUR,-1,r.CreadaUtc) FROM dbo.RecuperacionesContrasena r WHERE r.EmailRegistrado=N'"+recepcionA+"'; DELETE dbo.IntentosRecuperacion;");
+        string ruta="/b/rec-a-"+marca+"/recuperar";
+        string pendiente="SELECT COUNT(*) FROM dbo.CorreosRecuperacion c JOIN dbo.RecuperacionesContrasena r ON r.Id=c.RecuperacionId WHERE r.EmailRegistrado=N'"+recepcionA+"' AND c.Tipo=1 AND c.Estado=0 AND c.Intentos=1 AND c.UltimoError IS NOT NULL";
+        using(var c=Cliente())
+        {
+            Pagina ausente=null;for(int i=0;i<20;i++){try{ausente=await Solicitar(c,ruta,"ausente@example.test");break;}catch(HttpRequestException){await Task.Delay(300);}}
+            var propia=await Solicitar(c,ruta,recepcionA);
+            Ok(ausente!=null&&propia.Codigo==200&&Mensaje(propia).Length>0&&Mensaje(propia)==Mensaje(ausente),"Con envío al momento, la respuesta sigue sin revelar si la cuenta existe");
+        }
+        bool intentado=false;for(int i=0;i<60&&!intentado;i++){intentado=(int)Escalar(pendiente)==1;if(!intentado)await Task.Delay(250);}
+        Ok(intentado,"La web intenta el envío al momento y un fallo queda pendiente una sola vez para el programador");
     }
     private static void CasosDatos()
     {

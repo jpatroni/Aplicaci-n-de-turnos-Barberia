@@ -23,6 +23,7 @@ namespace Aplicación_de_turnos_Barberia
                 catch (ConfigurationErrorsException) { throw new HttpException(503, "No pudimos consultar la barbería."); }
                 if (_barberiaIngreso == null) throw new HttpException(404, "El enlace de la barbería no está disponible.");
                 NavegacionBarberia.Establecer(this, _barberiaIngreso);
+                NavegacionBarberia.RecordarEnlace(this, _barberiaIngreso);
             }
             string token = Session["TokenFormularioIngreso"] as string;
             if (string.IsNullOrEmpty(token))
